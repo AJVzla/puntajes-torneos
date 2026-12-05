@@ -1,5 +1,8 @@
 -- GENERADO por `pnpm db:seed:generate` a partir de docs/paises.md y docs/campeones/. No editar a mano.
 -- 47 países, 426 equipos, 3139 ediciones.
+-- Todo va en un solo bloque DO para poder correrlo con `supabase db query -f`, que no acepta varios comandos.
+do $seed$
+begin
 
 insert into public.confederation (code, name) values
   ('FIFA', 'Federación Internacional de Fútbol Asociación'),
@@ -3681,3 +3684,6 @@ update public.team
 set crest_url = null
 where crest_url like '/crests/%'
   and not (slug = any(array['aberdeen', 'ado-den-haag', 'ajax', 'anderlecht', 'arsenal', 'aston-villa', 'atalanta', 'athletic-club', 'atletico-de-madrid', 'auxerre', 'az', 'barcelona', 'bayer-leverkusen', 'bayern-munich', 'benfica', 'boavista', 'bologna', 'borussia-dortmund', 'borussia-monchengladbach', 'braga', 'brighton-hove-albion', 'burdeos', 'burnley', 'cagliari', 'celta-de-vigo', 'celtic', 'chelsea', 'colonia', 'coventry-city', 'crystal-palace', 'cska-moscu', 'deportivo-la-coruna', 'dinamo-de-kiev', 'dinamo-zagreb', 'eintracht-francfort', 'espanyol', 'estrasburgo', 'estrela-da-amadora', 'estrella-roja', 'everton', 'fc-groningen', 'fc-twente', 'fc-utrecht', 'ferencvaros', 'feyenoord', 'fiorentina', 'fulham', 'galatasaray', 'genoa', 'go-ahead-eagles', 'greuther-furth', 'hamburgo', 'heerenveen', 'hellas-verona', 'heracles-almelo', 'hertha-berlin', 'holstein-kiel', 'ifk-goteborg', 'inter', 'ipswich-town', 'juventus', 'lazio', 'le-havre', 'leeds-united', 'leicester-city', 'lens', 'lille', 'liverpool', 'lorient', 'luton-town', 'lyon', 'malaga', 'malinas', 'mallorca', 'manchester-city', 'manchester-united', 'marsella', 'metz', 'milan', 'monaco', 'montpellier', 'moreirense', 'nac-breda', 'nantes', 'napoli', 'newcastle-united', 'niza', 'norwich-city', 'nottingham-forest', 'olympiacos', 'paris-saint-germain', 'parma', 'pec-zwolle', 'porto', 'psv', 'rangers', 'rapid-viena', 'rb-leipzig', 'real-betis', 'real-madrid', 'real-sociedad', 'real-valladolid', 'reims', 'rennes', 'roma', 'saint-etienne', 'sampdoria', 'schalke-04', 'sevilla', 'shakhtar-donetsk', 'sheffield-united', 'silkeborg', 'southampton', 'sparta-rotterdam', 'sporting-de-lisboa', 'stuttgart', 'sunderland', 'torino', 'tottenham-hotspur', 'toulouse', 'troyes', 'udinese', 'valencia', 'venezia', 'villarreal', 'vitesse', 'vitoria-de-guimaraes', 'werder-bremen', 'west-ham-united', 'willem-ii', 'wolfsburgo', 'wolverhampton-wanderers', 'zenit']::text[]));
+
+end
+$seed$;

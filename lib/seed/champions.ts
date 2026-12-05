@@ -234,6 +234,9 @@ export function buildChampionsSeedSql(
 
   return `-- GENERADO por \`pnpm db:seed:generate\` a partir de docs/paises.md y docs/campeones/. No editar a mano.
 -- ${countries.length} países, ${data.teams.length} equipos, ${data.editions.length} ediciones.
+-- Todo va en un solo bloque DO para poder correrlo con \`supabase db query -f\`, que no acepta varios comandos.
+do $seed$
+begin
 
 insert into public.confederation (code, name) values
 ${valuesList(confederations)}
@@ -300,5 +303,8 @@ update public.team
 set crest_url = null
 where crest_url like '/crests/%'
   and not (slug = any(${crestArray}));
+
+end
+$seed$;
 `;
 }
