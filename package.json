@@ -14,6 +14,7 @@
     "db:push": "supabase db push --remote --yes",
     "db:seed:generate": "node --experimental-strip-types --no-warnings scripts/generate-tournament-seed.ts",
     "db:seed": "pnpm db:seed:generate && supabase db push --remote --yes && supabase db query --remote --yes -f supabase/seed/01_confederaciones_y_paises.sql && supabase db query --remote --yes -f supabase/seed/02_torneos.sql && supabase db query --remote --yes -f supabase/seed/03_campeones.sql",
+    "crests:download": "node --experimental-strip-types --no-warnings scripts/download-crests.ts",
     "db:types": "supabase gen types typescript --remote --schema public > types/database.ts"
   },
   "dependencies": {
