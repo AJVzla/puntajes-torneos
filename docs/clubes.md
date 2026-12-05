@@ -1,0 +1,138 @@
+# Clubes
+
+> Registro de clubes que aparecen en `docs/campeones/`. Lo lee `pnpm db:seed:generate`.
+> El nombre tiene que coincidir exacto con la columna Campeón. País: código de `docs/paises.md` (donde está el club hoy).
+
+| Club | País |
+|---|---|
+| Real Madrid | ESP |
+| Barcelona | ESP |
+| Atlético de Madrid | ESP |
+| Valencia | ESP |
+| Sevilla | ESP |
+| Villarreal | ESP |
+| Zaragoza | ESP |
+| Celta de Vigo | ESP |
+| Málaga | ESP |
+| Milan | ITA |
+| Inter | ITA |
+| Juventus | ITA |
+| Roma | ITA |
+| Napoli | ITA |
+| Parma | ITA |
+| Lazio | ITA |
+| Sampdoria | ITA |
+| Fiorentina | ITA |
+| Atalanta | ITA |
+| Udinese | ITA |
+| Bologna | ITA |
+| Perugia | ITA |
+| Manchester United | ENG |
+| Liverpool | ENG |
+| Nottingham Forest | ENG |
+| Aston Villa | ENG |
+| Chelsea | ENG |
+| Manchester City | ENG |
+| Tottenham Hotspur | ENG |
+| Ipswich Town | ENG |
+| West Ham United | ENG |
+| Arsenal | ENG |
+| Everton | ENG |
+| Leeds United | ENG |
+| Newcastle United | ENG |
+| Crystal Palace | ENG |
+| Fulham | ENG |
+| Bayern Múnich | GER |
+| Hamburgo | GER |
+| Borussia Dortmund | GER |
+| Borussia Mönchengladbach | GER |
+| Eintracht Fráncfort | GER |
+| Bayer Leverkusen | GER |
+| Schalke 04 | GER |
+| Werder Bremen | GER |
+| Magdeburgo | GER |
+| Karlsruhe | GER |
+| Stuttgart | GER |
+| Marsella | FRA |
+| Paris Saint-Germain | FRA |
+| Estrasburgo | FRA |
+| Burdeos | FRA |
+| Guingamp | FRA |
+| Bastia | FRA |
+| Lyon | FRA |
+| Auxerre | FRA |
+| Montpellier | FRA |
+| Troyes | FRA |
+| Lille | FRA |
+| Lens | FRA |
+| Ajax | NED |
+| Feyenoord | NED |
+| PSV | NED |
+| Benfica | POR |
+| Porto | POR |
+| Sporting de Lisboa | POR |
+| Braga | POR |
+| Celtic | SCO |
+| Rangers | SCO |
+| Aberdeen | SCO |
+| Steaua de Bucarest | ROU |
+| Estrella Roja | SRB |
+| Dinamo Zagreb | CRO |
+| Ferencváros | HUN |
+| Slovan Bratislava | SVK |
+| Anderlecht | BEL |
+| Malinas | BEL |
+| IFK Göteborg | SWE |
+| Galatasaray | TUR |
+| CSKA Moscú | RUS |
+| Zenit | RUS |
+| Shakhtar Donetsk | UKR |
+| Dinamo de Kiev | UKR |
+| Dinamo Tbilisi | GEO |
+| Olympiacos | GRE |
+| Silkeborg | DEN |
+| Independiente | ARG |
+| Racing Club | ARG |
+| Estudiantes de La Plata | ARG |
+| Boca Juniors | ARG |
+| Argentinos Juniors | ARG |
+| River Plate | ARG |
+| Vélez Sarsfield | ARG |
+| San Lorenzo | ARG |
+| Arsenal de Sarandí | ARG |
+| Lanús | ARG |
+| Defensa y Justicia | ARG |
+| Rosario Central | ARG |
+| Talleres | ARG |
+| Santos | BRA |
+| Cruzeiro | BRA |
+| Flamengo | BRA |
+| Grêmio | BRA |
+| São Paulo | BRA |
+| Vasco da Gama | BRA |
+| Palmeiras | BRA |
+| Internacional | BRA |
+| Corinthians | BRA |
+| Atlético Mineiro | BRA |
+| Fluminense | BRA |
+| Botafogo | BRA |
+| Chapecoense | BRA |
+| Athletico Paranaense | BRA |
+| Peñarol | URU |
+| Nacional | URU |
+| Olimpia | PAR |
+| Atlético Nacional | COL |
+| Once Caldas | COL |
+| Independiente Santa Fe | COL |
+| América de Cali | COL |
+| Millonarios | COL |
+| Colo-Colo | CHI |
+| Universidad de Chile | CHI |
+| Universidad Católica | CHI |
+| LDU Quito | ECU |
+| Independiente del Valle | ECU |
+| Cienciano | PER |
+| Pachuca | MEX |
+| Club América | MEX |
+| Pumas UNAM | MEX |
+| D.C. United | USA |

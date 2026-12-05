@@ -3,6 +3,7 @@ import {
   buildChampionsData,
   buildChampionsSeedSql,
   parseChampionsMarkdown,
+  parseClubsMarkdown,
   parseCountriesMarkdown,
   yearEndFromSeason,
 } from "./champions";
@@ -92,7 +93,7 @@ describe("parseChampionsMarkdown + buildChampionsData", () => {
   const tournaments = [tournament("copa-america"), tournament("sub-20", { category: "u20" })];
 
   it("arma equipos por país y categoría, y ediciones con su año", () => {
-    const data = buildChampionsData(countries, tournaments, parseChampionsMarkdown(CHAMPIONS_MD));
+    const data = buildChampionsData(countries, [], tournaments, parseChampionsMarkdown(CHAMPIONS_MD));
     expect(data.teams.map((t) => t.slug).sort()).toEqual(["argentina", "argentina-sub-20", "uruguay"]);
     expect(data.teams.find((t) => t.slug === "argentina-sub-20")).toMatchObject({
       name: "Argentina Sub-20",
@@ -106,23 +107,48 @@ describe("parseChampionsMarkdown + buildChampionsData", () => {
 
   it("marca como compartidos los títulos con dos campeones en la misma temporada", () => {
     const md = "## X\n`copa-america`\n| T | C | N |\n|-|-|-|\n| 1990 | Uruguay | |\n| 1990 | Argentina | |";
-    const data = buildChampionsData(countries, tournaments, parseChampionsMarkdown(md));
+    const data = buildChampionsData(countries, [], tournaments, parseChampionsMarkdown(md));
     expect(data.editions.map((e) => e.shared)).toEqual([true, true]);
   });
 
   it("falla con países o torneos desconocidos, sin inventar nada", () => {
     const unknownCountry = "## X\n`copa-america`\n| T | C | N |\n|-|-|-|\n| 1990 | Narnia | |";
-    expect(() => buildChampionsData(countries, tournaments, parseChampionsMarkdown(unknownCountry))).toThrow(/Narnia/);
+    expect(() => buildChampionsData(countries, [], tournaments, parseChampionsMarkdown(unknownCountry))).toThrow(/Narnia/);
     const unknownTournament = "## X\n`no-existe`\n| T | C | N |\n|-|-|-|\n| 1990 | Uruguay | |";
-    expect(() => buildChampionsData(countries, tournaments, parseChampionsMarkdown(unknownTournament))).toThrow(
+    expect(() => buildChampionsData(countries, [], tournaments, parseChampionsMarkdown(unknownTournament))).toThrow(
       /no-existe/,
     );
   });
 
   it("genera SQL que no toca escudos ni puntajes", () => {
-    const data = buildChampionsData(countries, tournaments, parseChampionsMarkdown(CHAMPIONS_MD));
+    const data = buildChampionsData(countries, [], tournaments, parseChampionsMarkdown(CHAMPIONS_MD));
     const sql = buildChampionsSeedSql(countries, data);
     expect(sql).toContain("'1959 (Ecuador)', 1959, 'uruguay', false, 'Edición extra'");
     expect(sql).not.toMatch(/crest_url|tournament_score|points/);
+  });
+});
+
+describe("clubes", () => {
+  const countries = parseCountriesMarkdown(COUNTRIES_MD);
+  const clubs = parseClubsMarkdown("| Club | País |\n|---|---|\n| Peñarol | URU |\n| Nacional | URU |", countries);
+  const tournaments = [tournament("copa-libertadores", { team_type: "club" })];
+
+  it("resuelve campeones de torneos de clubes con docs/clubes.md", () => {
+    const md = "## L\n`copa-libertadores`\n| T | C | N |\n|-|-|-|\n| 1960 | Peñarol | |\n| 1971 | Nacional | |";
+    const data = buildChampionsData(countries, clubs, tournaments, parseChampionsMarkdown(md));
+    expect(data.teams).toContainEqual({
+      slug: "penarol",
+      name: "Peñarol",
+      short_name: "Peñarol",
+      type: "club",
+      country_code: "URU",
+      category: "senior",
+    });
+  });
+
+  it("falla con clubes que no están en el registro o con país desconocido", () => {
+    const md = "## L\n`copa-libertadores`\n| T | C | N |\n|-|-|-|\n| 1960 | Danubio | |";
+    expect(() => buildChampionsData(countries, clubs, tournaments, parseChampionsMarkdown(md))).toThrow(/Danubio/);
+    expect(() => parseClubsMarkdown("| C | P |\n|-|-|\n| Ajax | NED |", countries)).toThrow(/NED/);
   });
 });
