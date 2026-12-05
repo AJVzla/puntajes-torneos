@@ -81,18 +81,18 @@
 
 En 2026 la AFA puso en juego ocho títulos oficiales de Primera División.
 
-| Torneo | Tipo | Estado |
-|---|---|---|
-| Torneo Apertura | Torneo corto | Activo |
-| Torneo Clausura | Torneo corto | Activo |
-| Campeón de Liga (tabla anual) | Tabla anual | Activo (desde 2025) |
-| Copa Argentina | Copa nacional | Activo |
-| Trofeo de Campeones (Apertura vs. Clausura) | Final entre campeones | Activo |
-| Supercopa Argentina (Trofeo de Campeones vs. Copa Argentina) | Supercopa | Activo |
-| Supercopa Internacional (Campeón de Liga vs. Trofeo de Campeones) | Supercopa | Activo |
-| Recopa de Campeones (triangular) | Triangular de campeones | Nuevo (2026) |
-| Primera División: campeonatos históricos (Metropolitano, Nacional, Superliga, etc.) | Liga | Histórico |
-| Copa de la Liga Profesional | Copa de la Liga | Histórico (2020–2024) |
+| Torneo | Tipo | Frecuencia | Estado |
+|---|---|---|---|
+| Torneo Apertura | Torneo corto | Anual | Activo |
+| Torneo Clausura | Torneo corto | Anual | Activo |
+| Campeón de Liga (tabla anual) | Tabla anual | Anual | Activo (desde 2025) |
+| Copa Argentina | Copa nacional | Anual | Activo |
+| Trofeo de Campeones (Apertura vs. Clausura) | Final entre campeones | Anual | Activo |
+| Supercopa Argentina (Trofeo de Campeones vs. Copa Argentina) | Supercopa | Anual | Activo |
+| Supercopa Internacional (Campeón de Liga vs. Trofeo de Campeones) | Supercopa | Anual | Activo |
+| Recopa de Campeones (triangular) | Triangular de campeones | Anual | Nuevo (2026) |
+| Primera División: campeonatos históricos (Metropolitano, Nacional, Superliga, etc.) | Liga | — | Histórico |
+| Copa de la Liga Profesional | Copa de la Liga | — | Histórico (2020–2024) |
 
 ### 3.2 Brasil (CBF)
 
