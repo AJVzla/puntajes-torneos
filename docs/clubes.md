@@ -113,6 +113,29 @@
 | Magdeburgo | GER |
 | Karlsruhe | GER |
 | Stuttgart | GER |
+| 1860 Múnich | GER |
+| Bayer Uerdingen | GER |
+| Blau-Weiß 90 Berlín | GER |
+| Colonia | GER |
+| Dresdner SC | GER |
+| Eintracht Brunswick | GER |
+| Fortuna Düsseldorf | GER |
+| Freiburger FC | GER |
+| Greuther Fürth | GER |
+| Hannover 96 | GER |
+| Hertha Berlín | GER |
+| Holstein Kiel | GER |
+| Kaiserslautern | GER |
+| Karlsruher FV | GER |
+| Kickers Offenbach | GER |
+| Lokomotive Leipzig | GER |
+| Núremberg | GER |
+| RB Leipzig | GER |
+| Rot-Weiss Essen | GER |
+| Schwarz-Weiß Essen | GER |
+| VfR Mannheim | GER |
+| Viktoria Berlín | GER |
+| Wolfsburgo | GER |
 | Marsella | FRA |
 | Paris Saint-Germain | FRA |
 | Estrasburgo | FRA |
@@ -198,3 +221,5 @@
 | D.C. United | USA |
 | Cardiff City | WAL |
 | Swansea City | WAL |
+| Rapid Viena | AUT |
+| First Vienna | AUT |

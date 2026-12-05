@@ -25,6 +25,7 @@
 | PAR | Paraguay | CONMEBOL | Activo |
 | PER | Perú | CONMEBOL | Activo |
 | URU | Uruguay | CONMEBOL | Activo |
+| AUT | Austria | UEFA | Activo |
 | BEL | Bélgica | UEFA | Activo |
 | CZE | República Checa | UEFA | Activo |
 | DEN | Dinamarca | UEFA | Activo |
