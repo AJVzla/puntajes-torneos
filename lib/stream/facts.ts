@@ -76,12 +76,25 @@ export function topWinner(editions: EditionRef[]): TopWinner | null {
   return { teams, titles: max };
 }
 
+/**
+ * Frecuencia deducida de las ediciones cuando el catálogo no la tiene (torneos
+ * históricos): "4 años" si fue regular, o el rango "2–4 años" si no.
+ */
+export function inferFrequency(yearEnds: number[]): string | null {
+  const years = [...new Set(yearEnds)].sort((a, b) => a - b);
+  if (years.length < 3) return null;
+  const gaps = years.slice(1).map((y, i) => y - years[i]).sort((a, b) => a - b);
+  const [min, max] = [gaps[0], gaps[gaps.length - 1]];
+  if (min === max) return min === 1 ? "Anual" : `${min} años`;
+  return `${min}–${max} años`;
+}
+
 export function buildTournamentFacts(tournament: TournamentInfo, editions: EditionRef[]): TournamentFacts {
   const seasons = groupBySeason(editions);
   const oldest = seasons.at(-1);
   return {
     tournamentId: tournament.id,
-    frequency: tournament.frequency,
+    frequency: tournament.frequency ?? inferFrequency(editions.map((e) => e.yearEnd)),
     since: tournament.firstYear ?? (oldest ? seasonStartYear(oldest.season) : null),
     until: tournament.active ? null : (tournament.lastYear ?? seasons[0]?.yearEnd ?? null),
     active: tournament.active,

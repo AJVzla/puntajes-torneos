@@ -11,10 +11,8 @@ function Stat({ label, children, className }: { label: string; children: React.R
   );
 }
 
-function lifespan(facts: TournamentFacts): string {
-  if (facts.since === null) return "—";
-  if (facts.active) return String(facts.since);
-  return `${facts.since}–${facts.until ?? "?"}`;
+function Year({ value }: { value: number | null }) {
+  return <span className="font-display text-2xl leading-none tabular-nums">{value ?? "—"}</span>;
 }
 
 /** Ficha del torneo: frecuencia, desde cuándo, máximo ganador y últimos 5 campeones. */
@@ -22,13 +20,23 @@ export function TournamentFactsView({ facts }: { facts: TournamentFacts }) {
   const top = facts.topWinner;
   return (
     <div className="flex flex-col gap-3">
-      <dl className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_1fr_2fr]">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-2",
+          facts.active ? "md:grid-cols-[1fr_1fr_2fr]" : "md:grid-cols-[1fr_1fr_1fr_2fr]",
+        )}
+      >
         <Stat label="Frecuencia">
-          <span className="text-sm font-medium">{facts.frequency ?? (facts.active ? "—" : "Histórico")}</span>
+          <span className="text-sm font-medium">{facts.frequency ?? "—"}</span>
         </Stat>
-        <Stat label={facts.active ? "Se juega desde" : "Se jugó"}>
-          <span className="font-display text-2xl leading-none tabular-nums">{lifespan(facts)}</span>
+        <Stat label={facts.active ? "Se juega desde" : "Se jugó desde"}>
+          <Year value={facts.since} />
         </Stat>
+        {!facts.active && (
+          <Stat label="No se juega desde" className="border-live/40">
+            <Year value={facts.until} />
+          </Stat>
+        )}
         <Stat label="Máximo ganador" className="col-span-2 md:col-span-1">
           {top ? (
             <div className="flex items-center justify-between gap-3">

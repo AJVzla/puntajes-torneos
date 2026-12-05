@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTournamentFacts, groupBySeason, seasonStartYear, topWinner, type EditionRef, type TeamRef } from "./facts";
+import { buildTournamentFacts, groupBySeason, inferFrequency, seasonStartYear, topWinner, type EditionRef, type TeamRef } from "./facts";
 
 const team = (slug: string): TeamRef => ({ slug, name: slug.toUpperCase(), type: "national", countryCode: "ARG", crestUrl: null });
 const ed = (season: string, yearEnd: number, slug: string): EditionRef => ({ season, yearEnd, team: team(slug) });
@@ -66,5 +66,21 @@ describe("buildTournamentFacts", () => {
   it("funciona sin ediciones cargadas", () => {
     const facts = buildTournamentFacts(info, []);
     expect(facts).toMatchObject({ since: null, recent: [], topWinner: null, editionsCount: 0 });
+  });
+});
+
+describe("inferFrequency", () => {
+  it.each([
+    [[1930, 1934, 1938, 1950, 1954], "4–12 años"],
+    [[2000, 2001, 2002, 2003], "Anual"],
+    [[1960, 1964, 1968, 1972], "4 años"],
+    [[1992, 1995, 1997, 1999, 2001, 2005, 2009], "2–4 años"],
+    [[1985, 1993], null],
+  ])("%j -> %s", (years, label) => expect(inferFrequency(years)).toBe(label));
+
+  it("se usa solo si el catálogo no tiene frecuencia", () => {
+    const base = { id: 1, firstYear: null, lastYear: null, active: false };
+    expect(buildTournamentFacts({ ...base, frequency: null }, editions).frequency).toBe("4–12 años");
+    expect(buildTournamentFacts({ ...base, frequency: "Irregular" }, editions).frequency).toBe("Irregular");
   });
 });
