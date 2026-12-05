@@ -77,16 +77,19 @@ export function topWinner(editions: EditionRef[]): TopWinner | null {
 }
 
 /**
- * Frecuencia deducida de las ediciones cuando el catálogo no la tiene (torneos
- * históricos): "4 años" si fue regular, o el rango "2–4 años" si no.
+ * Frecuencia deducida de las ediciones cuando el catálogo no la tiene. Si la
+ * mayoría de los intervalos son iguales (70 % o más) se usa ese ("Anual",
+ * "4 años"), aunque haya huecos por guerras; si no, el rango ("2–4 años").
  */
 export function inferFrequency(yearEnds: number[]): string | null {
   const years = [...new Set(yearEnds)].sort((a, b) => a - b);
   if (years.length < 3) return null;
-  const gaps = years.slice(1).map((y, i) => y - years[i]).sort((a, b) => a - b);
-  const [min, max] = [gaps[0], gaps[gaps.length - 1]];
-  if (min === max) return min === 1 ? "Anual" : `${min} años`;
-  return `${min}–${max} años`;
+  const gaps = years.slice(1).map((y, i) => y - years[i]);
+  const counts = new Map<number, number>();
+  for (const gap of gaps) counts.set(gap, (counts.get(gap) ?? 0) + 1);
+  const [mode, modeCount] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  if (modeCount / gaps.length >= 0.7) return mode === 1 ? "Anual" : `${mode} años`;
+  return `${Math.min(...gaps)}–${Math.max(...gaps)} años`;
 }
 
 export function buildTournamentFacts(tournament: TournamentInfo, editions: EditionRef[]): TournamentFacts {
