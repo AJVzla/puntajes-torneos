@@ -120,15 +120,27 @@ describe("parseChampionsMarkdown + buildChampionsData", () => {
     );
   });
 
-  it("genera SQL que no toca escudos ni puntajes", () => {
+  it("genera SQL que no toca puntajes", () => {
     const data = buildChampionsData(countries, [], tournaments, parseChampionsMarkdown(CHAMPIONS_MD));
     const sql = buildChampionsSeedSql(countries, data);
     expect(sql).toContain("'1959 (Ecuador)', 1959, 'uruguay', false, 'Edición extra'");
-    expect(sql).not.toMatch(/crest_url|tournament_score|points/);
+    expect(sql).not.toMatch(/tournament_score|points/);
   });
 });
 
 describe("clubes", () => {
+  it("asigna /crests/<slug>.png sin pisar escudos cargados por otro lado", () => {
+    const countries = parseCountriesMarkdown(COUNTRIES_MD);
+    const clubs = parseClubsMarkdown("| Club | País |\n|---|---|\n| Peñarol | URU |", countries);
+    const md = "## L\n`copa-libertadores`\n| T | C | N |\n|-|-|-|\n| 1960 | Peñarol | |";
+    const libertadores = [tournament("copa-libertadores", { team_type: "club" })];
+    const data = buildChampionsData(countries, clubs, libertadores, parseChampionsMarkdown(md));
+    const sql = buildChampionsSeedSql(countries, data, ["penarol"]);
+    expect(sql).toContain("where slug = any(array['penarol']::text[])");
+    expect(sql).toContain("and (crest_url is null or crest_url like '/crests/%')");
+    expect(() => buildChampionsSeedSql(countries, data, ["no-existe"])).toThrow(/no-existe/);
+  });
+
   const countries = parseCountriesMarkdown(COUNTRIES_MD);
   const clubs = parseClubsMarkdown("| Club | País |\n|---|---|\n| Peñarol | URU |\n| Nacional | URU |", countries);
   const tournaments = [tournament("copa-libertadores", { team_type: "club" })];

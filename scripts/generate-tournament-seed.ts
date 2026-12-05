@@ -1,7 +1,7 @@
 /**
  * Genera los seeds a partir de los .md de docs/:
  * - supabase/seed/02_torneos.sql desde docs/torneos.md (+ docs/descripciones.md)
- * - supabase/seed/03_campeones.sql desde docs/paises.md, docs/clubes.md y docs/campeones/*.md
+ * - supabase/seed/03_campeones.sql desde docs/paises.md, docs/clubes.md, docs/campeones/*.md y public/crests/
  * Uso: pnpm db:seed:generate
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,8 +33,12 @@ const champions = readdirSync(path("docs/campeones/"))
   .sort()
   .flatMap((file) => parseChampionsMarkdown(readFileSync(path(`docs/campeones/${file}`), "utf8")));
 const data = buildChampionsData(countries, clubs, tournaments, champions);
-writeFileSync(path("supabase/seed/03_campeones.sql"), buildChampionsSeedSql(countries, data));
+const crestSlugs = readdirSync(path("public/crests/"))
+  .filter((file) => file.endsWith(".png"))
+  .map((file) => file.slice(0, -".png".length))
+  .sort();
+writeFileSync(path("supabase/seed/03_campeones.sql"), buildChampionsSeedSql(countries, data, crestSlugs));
 console.log(
   `${countries.length} países, ${data.teams.length} equipos y ${data.editions.length} ediciones ` +
-    `(${data.tournamentSlugs.length} torneos) escritos en supabase/seed/03_campeones.sql`,
+    `(${data.tournamentSlugs.length} torneos) y ${crestSlugs.length} escudos escritos en supabase/seed/03_campeones.sql`,
 );

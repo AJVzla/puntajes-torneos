@@ -208,9 +208,18 @@ function valuesList(rows: (string | number | boolean | null)[][]): string {
 /**
  * SQL idempotente. Para los torneos que tienen archivo de campeones, el .md es
  * la fuente de verdad: las ediciones que ya no figuran se borran.
- * Nunca toca escudos (crest_url) ni puntajes.
+ * Nunca toca puntajes. Escudos: asigna `/crests/<slug>.png` a los clubes que tienen archivo en
+ * public/crests, pero no pisa un escudo cargado por otro lado (una URL que no empiece con /crests/).
  */
-export function buildChampionsSeedSql(countries: CountrySeed[], data: ReturnType<typeof buildChampionsData>): string {
+export function buildChampionsSeedSql(
+  countries: CountrySeed[],
+  data: ReturnType<typeof buildChampionsData>,
+  crestSlugs: string[] = [],
+): string {
+  const clubSlugs = new Set(data.teams.filter((t) => t.type === "club").map((t) => t.slug));
+  const unknown = crestSlugs.filter((slug) => !clubSlugs.has(slug));
+  if (unknown.length) throw new Error(`Escudos sin club en docs/clubes.md: ${unknown.join(", ")}`);
+  const crestArray = `array[${crestSlugs.map(sqlValue).join(", ")}]::text[]`;
   const confederations = Object.entries(CONFEDERATIONS).map(([code, name]) => [code, name]);
   const countryRows = countries.map((c) => [c.code, c.name, c.confederation]);
   const teamRows = data.teams.map((t) => [t.slug, t.name, t.short_name, t.type, t.country_code, t.category]);
@@ -280,5 +289,16 @@ on conflict (tournament_id, season_label, champion_team_id) do update set
   notes    = excluded.notes;
 
 drop table seed_edition;
+
+-- Escudos de public/crests (${crestSlugs.length}).
+update public.team
+set crest_url = '/crests/' || slug || '.png'
+where slug = any(${crestArray})
+  and (crest_url is null or crest_url like '/crests/%');
+
+update public.team
+set crest_url = null
+where crest_url like '/crests/%'
+  and not (slug = any(${crestArray}));
 `;
 }
