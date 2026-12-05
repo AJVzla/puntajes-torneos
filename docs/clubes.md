@@ -285,6 +285,14 @@
 | Botafogo | BRA |
 | Chapecoense | BRA |
 | Athletico Paranaense | BRA |
+| Bahia | BRA |
+| Guarani | BRA |
+| Coritiba | BRA |
+| Sport Recife | BRA |
+| Criciúma | BRA |
+| Juventude | BRA |
+| Santo André | BRA |
+| Paulista | BRA |
 | Peñarol | URU |
 | Nacional | URU |
 | Olimpia | PAR |
