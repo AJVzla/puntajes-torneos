@@ -47,6 +47,8 @@ pnpm test        # tests (Vitest)
 
 `docs/torneos.md` es la fuente de verdad. `pnpm db:seed:generate` lo lee y escribe `supabase/seed/02_torneos.sql` (no se edita a mano). El seed inserta o actualiza los torneos por slug y nunca toca su estado ni su puntaje, así que se puede volver a correr después de un stream.
 
+Los campeones salen de `docs/campeones/*.md` (un archivo por tanda, con la fuente de cada torneo) y los países de `docs/paises.md`. El mismo comando escribe `supabase/seed/03_campeones.sql`: crea los equipos y las ediciones, y para cada torneo que tiene campeones en esos archivos borra las ediciones que ya no figuran. Si un campeón está mal, se corrige en el `.md` y se vuelve a correr `pnpm db:seed`.
+
 ## Cómo se protegen los puntajes
 
 - El puntaje de cada torneo vive en `tournament_score`, que solo puede leer el admin.

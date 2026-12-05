@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { DEFAULT_FILTERS, filterQueue, nextInQueue, randomInQueue, revealedList, type QueueFilters } from "@/lib/stream/queue";
+import type { TournamentFacts } from "@/lib/stream/facts";
 import type { ControlState, ControlTournament } from "@/lib/stream/types";
 import { useControlShortcuts } from "@/lib/stream/use-control-shortcuts";
 import { RevealConfirm } from "./reveal-confirm";
@@ -16,9 +17,10 @@ type Props = {
   tournaments: ControlTournament[];
   countries: Array<{ code: string; name: string }>;
   state: ControlState;
+  facts: TournamentFacts | null;
 };
 
-export function ControlBoard({ tournaments, countries, state }: Props) {
+export function ControlBoard({ tournaments, countries, state, facts }: Props) {
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_FILTERS);
   const [draftFor, setDraftFor] = useState<{ id: number; points: number | null } | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -58,6 +60,7 @@ export function ControlBoard({ tournaments, countries, state }: Props) {
         <SessionBar session={state.session} />
         <StagePanel
           tournament={current}
+          facts={facts}
           phase={state.phase}
           draft={draft}
           busy={stream.busy}

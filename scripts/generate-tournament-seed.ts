@@ -1,16 +1,34 @@
 /**
- * Genera supabase/seed/02_torneos.sql a partir de docs/torneos.md.
+ * Genera los seeds a partir de los .md de docs/:
+ * - supabase/seed/02_torneos.sql desde docs/torneos.md
+ * - supabase/seed/03_campeones.sql desde docs/paises.md y docs/campeones/*.md
  * Uso: pnpm db:seed:generate
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import {
+  buildChampionsData,
+  buildChampionsSeedSql,
+  parseChampionsMarkdown,
+  parseCountriesMarkdown,
+} from "../lib/seed/champions.ts";
 import { buildTournamentSeedSql, parseTournamentsMarkdown } from "../lib/seed/tournaments.ts";
 
 const root = new URL("../", import.meta.url);
-const source = fileURLToPath(new URL("docs/torneos.md", root));
-const target = fileURLToPath(new URL("supabase/seed/02_torneos.sql", root));
+const path = (relative: string) => fileURLToPath(new URL(relative, root));
 
-const tournaments = parseTournamentsMarkdown(readFileSync(source, "utf8"));
-writeFileSync(target, buildTournamentSeedSql(tournaments));
-
+const tournaments = parseTournamentsMarkdown(readFileSync(path("docs/torneos.md"), "utf8"));
+writeFileSync(path("supabase/seed/02_torneos.sql"), buildTournamentSeedSql(tournaments));
 console.log(`${tournaments.length} torneos escritos en supabase/seed/02_torneos.sql`);
+
+const countries = parseCountriesMarkdown(readFileSync(path("docs/paises.md"), "utf8"));
+const champions = readdirSync(path("docs/campeones/"))
+  .filter((file) => file.endsWith(".md"))
+  .sort()
+  .flatMap((file) => parseChampionsMarkdown(readFileSync(path(`docs/campeones/${file}`), "utf8")));
+const data = buildChampionsData(countries, tournaments, champions);
+writeFileSync(path("supabase/seed/03_campeones.sql"), buildChampionsSeedSql(countries, data));
+console.log(
+  `${countries.length} países, ${data.teams.length} equipos y ${data.editions.length} ediciones ` +
+    `(${data.tournamentSlugs.length} torneos) escritos en supabase/seed/03_campeones.sql`,
+);

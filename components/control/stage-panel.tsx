@@ -1,13 +1,17 @@
 "use client";
 
 import { ChevronRight, Eye, LoaderCircle, Undo2 } from "lucide-react";
+import { TournamentFactsView } from "@/components/stream/tournament-facts";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { TournamentFacts } from "@/lib/stream/facts";
 import { CATEGORY_LABELS, SCOPE_LABELS } from "@/lib/stream/labels";
 import type { ControlState, ControlTournament } from "@/lib/stream/types";
 import { ScoreControls } from "./score-controls";
 
 type Props = {
   tournament: ControlTournament | null;
+  facts: TournamentFacts | null;
   phase: ControlState["phase"];
   draft: number | null;
   busy: boolean;
@@ -17,7 +21,7 @@ type Props = {
   onNext: () => void;
 };
 
-export function StagePanel({ tournament, phase, draft, busy, onDraftChange, onRequestReveal, onUndo, onNext }: Props) {
+export function StagePanel({ tournament, facts, phase, draft, busy, onDraftChange, onRequestReveal, onUndo, onNext }: Props) {
   if (!tournament) {
     return (
       <section className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-surface p-6 text-center">
@@ -43,6 +47,12 @@ export function StagePanel({ tournament, phase, draft, busy, onDraftChange, onRe
         </p>
         <h2 className="font-display text-4xl leading-none uppercase md:text-5xl">{tournament.name}</h2>
       </header>
+
+      {facts?.tournamentId === tournament.id ? (
+        <TournamentFactsView facts={facts} />
+      ) : (
+        <Skeleton className="h-40 w-full" aria-label="Cargando ficha" />
+      )}
 
       <ScoreControls value={draft} disabled={busy || revealed} onChange={onDraftChange} />
 

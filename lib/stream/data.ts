@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import { buildTournamentFacts, type EditionRef, type TournamentFacts } from "./facts";
 import type { ControlState, ControlTournament } from "./types";
 
 /**
@@ -56,9 +57,71 @@ export async function loadControlData(supabase: SupabaseClient<Database>) {
     session,
   };
 
+  // Los filtros de la cola solo ofrecen países que tienen torneos nacionales.
+  const domesticCountries = new Set(tournaments.data.map((t) => t.country_id));
+  const facts = controlState.currentTournamentId
+    ? await loadTournamentFacts(supabase, controlState.currentTournamentId, countryById)
+    : null;
+
   return {
     tournaments: list,
-    countries: countries.data.map((c) => ({ code: c.code, name: c.name })),
+    countries: countries.data.filter((c) => domesticCountries.has(c.id)).map((c) => ({ code: c.code, name: c.name })),
     state: controlState,
+    facts,
   };
+}
+
+/** Ficha de un torneo: frecuencia, desde cuándo, últimos campeones y máximo ganador. Lectura pública. */
+export async function loadTournamentFacts(
+  supabase: SupabaseClient<Database>,
+  tournamentId: number,
+  countryCodeById: Map<number, string>,
+): Promise<TournamentFacts | null> {
+  const [tournament, editions] = await Promise.all([
+    supabase
+      .from("tournament")
+      .select("id, frequency, first_year, last_year, active")
+      .eq("id", tournamentId)
+      .maybeSingle(),
+    supabase
+      .from("edition")
+      .select("season_label, year_end, champion_team_id")
+      .eq("tournament_id", tournamentId)
+      .not("champion_team_id", "is", null),
+  ]);
+  if (tournament.error || editions.error) {
+    throw new Error(`No se pudo cargar la ficha: ${(tournament.error ?? editions.error)?.message}`);
+  }
+  if (!tournament.data) return null;
+
+  const teamIds = [...new Set(editions.data.map((e) => e.champion_team_id).filter((id) => id !== null))];
+  const teams = teamIds.length
+    ? await supabase.from("team").select("id, slug, name, short_name, type, country_id, crest_url").in("id", teamIds)
+    : { data: [], error: null };
+  if (teams.error) throw new Error(`No se pudo cargar la ficha: ${teams.error.message}`);
+
+  const teamById = new Map(teams.data.map((t) => [t.id, t]));
+  const refs: EditionRef[] = editions.data.flatMap((e) => {
+    const team = e.champion_team_id === null ? undefined : teamById.get(e.champion_team_id);
+    if (!team) return [];
+    return [
+      {
+        season: e.season_label,
+        yearEnd: e.year_end,
+        team: {
+          slug: team.slug,
+          name: team.short_name ?? team.name,
+          type: team.type,
+          countryCode: countryCodeById.get(team.country_id) ?? "",
+          crestUrl: team.crest_url,
+        },
+      },
+    ];
+  });
+
+  const t = tournament.data;
+  return buildTournamentFacts(
+    { id: t.id, frequency: t.frequency, firstYear: t.first_year, lastYear: t.last_year, active: t.active },
+    refs,
+  );
 }

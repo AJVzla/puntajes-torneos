@@ -277,7 +277,7 @@ export function parseTournamentsMarkdown(markdown: string): TournamentSeed[] {
   return tournaments;
 }
 
-function sqlValue(value: string | number | boolean | null): string {
+export function sqlValue(value: string | number | boolean | null): string {
   if (value === null) return "null";
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   return `'${value.replace(/'/g, "''")}'`;
