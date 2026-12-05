@@ -11,10 +11,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:link": "supabase link",
-    "db:push": "supabase db push --include-seed",
+    "db:push": "supabase db push --remote --include-seed",
     "db:seed:generate": "node --experimental-strip-types --no-warnings scripts/generate-tournament-seed.ts",
-    "db:seed": "pnpm db:seed:generate && supabase db push --include-seed",
-    "db:types": "supabase gen types typescript --linked --schema public > types/database.ts"
+    "db:seed": "pnpm db:seed:generate && supabase db push --remote --include-seed",
+    "db:types": "supabase gen types typescript --remote --schema public > types/database.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.12",

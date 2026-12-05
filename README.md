@@ -14,7 +14,8 @@ cp .env.example .env.local   # completar URL y publishable key de Supabase
 ### Base de datos (Supabase en la nube)
 
 ```bash
-pnpm db:link     # pide el project ref y la contraseña de la base
+pnpm exec supabase login                # una sola vez: autoriza la CLI en el navegador
+pnpm db:link --project-ref TU_PROJECT_ID  # el ID de 20 letras de tu URL (xxxx.supabase.co)
 pnpm db:push     # aplica supabase/migrations y el seed de supabase/seed
 pnpm db:seed     # regenera el seed de torneos desde docs/torneos.md y lo aplica
 pnpm db:types    # regenera types/database.ts desde tu proyecto
