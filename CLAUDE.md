@@ -112,7 +112,7 @@ pnpm build      # build de producción
 pnpm lint       # ESLint
 pnpm typecheck  # tsc --noEmit
 pnpm test       # tests
-pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md + docs/descripciones.md) y 03_campeones.sql (docs/paises.md + docs/campeones/)
+pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md + docs/descripciones.md + docs/orden.md) y 03_campeones.sql (docs/paises.md + docs/campeones/)
 pnpm db:seed    # regenera los seeds, aplica migraciones y corre los seeds en Supabase con `db query` (sin puntajes)
 ```
 

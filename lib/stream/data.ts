@@ -18,6 +18,8 @@ export async function loadControlData(supabase: SupabaseClient<Database>) {
       .select(
         "id, name, team_type, scope, category, country_id, organizer, active, status, revealed_at",
       )
+      // Orden de importancia de docs/orden.md; los que no lo tienen van al final.
+      .order("queue_order", { ascending: true, nullsFirst: false })
       .order("id"),
     supabase.from("tournament_score").select("tournament_id, points"),
     supabase.from("country").select("id, code, name").order("name"),
