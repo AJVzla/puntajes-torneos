@@ -289,8 +289,9 @@ function sqlValue(value: string | number | boolean | null): string {
  */
 export function buildTournamentSeedSql(tournaments: TournamentSeed[]): string {
   const values = tournaments
-    .map((t) =>
+    .map((t, index) =>
       [
+        index + 1,
         t.slug,
         t.name,
         t.description,
@@ -324,9 +325,11 @@ select
   v.frequency, v.first_year::smallint, v.last_year::smallint, v.active
 from (values
 ${values}
-) as v(slug, name, description, team_type, scope, organizer, country_code,
+) as v(ord, slug, name, description, team_type, scope, organizer, country_code,
        category, kind, frequency, first_year, last_year, active)
 left join public.country c on c.code = v.country_code
+-- Respeta el orden de docs/torneos.md (es el orden de la cola en el panel).
+order by v.ord
 on conflict (slug) do update set
   name        = excluded.name,
   description = excluded.description,
