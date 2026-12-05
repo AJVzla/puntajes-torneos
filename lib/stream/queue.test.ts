@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { filterQueue, nextInQueue, randomInQueue, revealedList } from "./queue";
 import type { ControlTournament } from "./types";
 
-const t = (id: number, extra: Partial<ControlTournament> = {}): ControlTournament => ({
+const t = (
+  id: number,
+  extra: Partial<ControlTournament> = {},
+): ControlTournament => ({
   id,
   name: `T${id}`,
   teamType: "club",
@@ -28,15 +31,37 @@ const all = [
 
 describe("filterQueue", () => {
   it("excluye revelados", () => {
-    expect(filterQueue(all, { teamType: "all", countryCode: "all", category: "all" }).map((x) => x.id)).toEqual([
-      1, 2, 3, 5,
-    ]);
+    expect(
+      filterQueue(all, {
+        teamType: "all",
+        countryCode: "all",
+        category: "all",
+      }).map((x) => x.id),
+    ).toEqual([1, 2, 3, 5]);
   });
 
   it("filtra por tipo, país e internacionales", () => {
-    expect(filterQueue(all, { teamType: "national", countryCode: "all", category: "all" }).map((x) => x.id)).toEqual([3]);
-    expect(filterQueue(all, { teamType: "all", countryCode: "ESP", category: "all" }).map((x) => x.id)).toEqual([2]);
-    expect(filterQueue(all, { teamType: "all", countryCode: "international", category: "all" }).map((x) => x.id)).toEqual([3]);
+    expect(
+      filterQueue(all, {
+        teamType: "national",
+        countryCode: "all",
+        category: "all",
+      }).map((x) => x.id),
+    ).toEqual([3]);
+    expect(
+      filterQueue(all, {
+        teamType: "all",
+        countryCode: "ESP",
+        category: "all",
+      }).map((x) => x.id),
+    ).toEqual([2]);
+    expect(
+      filterQueue(all, {
+        teamType: "all",
+        countryCode: "international",
+        category: "all",
+      }).map((x) => x.id),
+    ).toEqual([3]);
   });
 });
 
@@ -47,7 +72,11 @@ describe("revealedList", () => {
 });
 
 describe("nextInQueue / randomInQueue", () => {
-  const queue = filterQueue(all, { teamType: "all", countryCode: "all", category: "all" });
+  const queue = filterQueue(all, {
+    teamType: "all",
+    countryCode: "all",
+    category: "all",
+  });
 
   it("avanza y vuelve al principio", () => {
     expect(nextInQueue(queue, null)?.id).toBe(1);

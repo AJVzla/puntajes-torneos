@@ -7,17 +7,26 @@ export type QueueFilters = {
   category: Enums<"team_category"> | "all";
 };
 
-export const DEFAULT_FILTERS: QueueFilters = { teamType: "all", countryCode: "all", category: "all" };
+export const DEFAULT_FILTERS: QueueFilters = {
+  teamType: "all",
+  countryCode: "all",
+  category: "all",
+};
 
 /** Torneos que todavía no se revelaron y pasan los filtros, en el orden del catálogo. */
-export function filterQueue(tournaments: ControlTournament[], filters: QueueFilters) {
+export function filterQueue(
+  tournaments: ControlTournament[],
+  filters: QueueFilters,
+) {
   return tournaments.filter(
     (t) =>
       t.status !== "revealed" &&
       (filters.teamType === "all" || t.teamType === filters.teamType) &&
       (filters.category === "all" || t.category === filters.category) &&
       (filters.countryCode === "all" ||
-        (filters.countryCode === "international" ? t.countryCode === null : t.countryCode === filters.countryCode)),
+        (filters.countryCode === "international"
+          ? t.countryCode === null
+          : t.countryCode === filters.countryCode)),
   );
 }
 
@@ -29,15 +38,23 @@ export function revealedList(tournaments: ControlTournament[]) {
 }
 
 /** El siguiente de la cola después del actual (o el primero si no hay actual). */
-export function nextInQueue(queue: ControlTournament[], currentId: number | null) {
+export function nextInQueue(
+  queue: ControlTournament[],
+  currentId: number | null,
+) {
   if (queue.length === 0) return null;
   const index = queue.findIndex((t) => t.id === currentId);
   return queue[(index + 1) % queue.length] ?? null;
 }
 
 /** Uno al azar de la cola, distinto del actual si se puede. */
-export function randomInQueue(queue: ControlTournament[], currentId: number | null, random = Math.random) {
-  const pool = queue.length > 1 ? queue.filter((t) => t.id !== currentId) : queue;
+export function randomInQueue(
+  queue: ControlTournament[],
+  currentId: number | null,
+  random = Math.random,
+) {
+  const pool =
+    queue.length > 1 ? queue.filter((t) => t.id !== currentId) : queue;
   if (pool.length === 0) return null;
   return pool[Math.floor(random() * pool.length)] ?? null;
 }
