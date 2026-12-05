@@ -1,0 +1,96 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Design system: dirección A "Prime Time" (negro y oro, estilo transmisión de TV).
+ * Los tokens viven acá y se usan vía Tailwind (bg-background, text-accent, etc.).
+ * Los nombres que pide shadcn/ui (primary, card, ring…) apuntan a los mismos valores.
+ */
+:root {
+  --background: #0a0a0b;
+  --surface: #141416;
+  --surface-raised: #1c1c20;
+  --border: #2a2a30;
+  --foreground: #f5f3ee;
+  --muted: #9a968c;
+  --accent: #e8b547;
+  --accent-foreground: #0a0a0b;
+  --live: #e5484d;
+
+  /* Colores por rango de puntaje: Élite 90–100, Alto 75–89, Medio 50–74, Bajo 0–49. */
+  --score-elite: #e8b547;
+  --score-high: #7fd1ae;
+  --score-mid: #8fb3ff;
+  --score-low: #a8a29a;
+
+  /* Podio del ranking */
+  --gold: #e8b547;
+  --silver: #c9ccd3;
+  --bronze: #c98b5a;
+
+  --destructive: #ef4444;
+
+  --radius: 0.5rem; /* 8px controles; cards usan rounded-xl / rounded-2xl */
+
+  /* Alias de shadcn/ui */
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--foreground);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: var(--muted);
+  --input: var(--border);
+  --ring: var(--accent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-live: var(--live);
+  --color-score-elite: var(--score-elite);
+  --color-score-high: var(--score-high);
+  --color-score-mid: var(--score-mid);
+  --color-score-low: var(--score-low);
+  --color-gold: var(--gold);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
+  --color-destructive: var(--destructive);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-anton);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
