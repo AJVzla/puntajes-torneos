@@ -35,10 +35,15 @@ function Year({ value }: { value: number | null }) {
   );
 }
 
-/** Ficha del torneo: frecuencia, desde cuándo, podio de máximos ganadores y últimos 5 campeones. */
+/** Ficha del torneo: descripción, frecuencia, desde cuándo, podio de máximos ganadores y últimos 5 campeones. */
 export function TournamentFactsView({ facts }: { facts: TournamentFacts }) {
   return (
     <div className="flex flex-col gap-3">
+      {facts.description && (
+        <p className="max-w-3xl text-sm leading-relaxed text-muted text-pretty">
+          {facts.description}
+        </p>
+      )}
       <dl
         className={cn(
           "grid grid-cols-2 gap-2",

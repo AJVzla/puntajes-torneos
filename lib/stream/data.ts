@@ -100,7 +100,7 @@ export async function loadTournamentFacts(
   const [tournament, editions] = await Promise.all([
     supabase
       .from("tournament")
-      .select("id, frequency, first_year, last_year, active")
+      .select("id, description, frequency, first_year, last_year, active")
       .eq("id", tournamentId)
       .maybeSingle(),
     supabase
@@ -156,6 +156,7 @@ export async function loadTournamentFacts(
   return buildTournamentFacts(
     {
       id: t.id,
+      description: t.description,
       frequency: t.frequency,
       firstYear: t.first_year,
       lastYear: t.last_year,
