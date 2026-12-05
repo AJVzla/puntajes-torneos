@@ -12,9 +12,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+/** `lang`/`title` vacíos: el club no tiene escudo en Wikipedia (columna "-" en el CSV), se saltea. */
 type Row = { slug: string; club: string; country: string; lang: string; title: string };
 type Result = Row & {
-  status: "nuevo" | "búsqueda" | "ya estaba" | "sin imagen" | "error";
+  status: "nuevo" | "búsqueda" | "ya estaba" | "sin imagen" | "omitido" | "error";
   page?: string;
   detail?: string;
 };
@@ -55,6 +56,7 @@ function parseCsv(text: string): string[][] {
 function readRows(): Row[] {
   const [, ...lines] = parseCsv(readFileSync(path("docs/escudos-wikipedia.csv"), "utf8"));
   return lines.map(([slug, club, country, wiki]) => {
+    if (slug && club && wiki === "-") return { slug, club, country, lang: "", title: "" };
     const match = wiki?.match(/^([a-z]{2}):(.+)$/);
     if (!slug || !club || !match) throw new Error(`Fila inválida en docs/escudos-wikipedia.csv: ${slug}`);
     return { slug, club, country, lang: match[1], title: match[2] };
@@ -122,6 +124,7 @@ async function searchTitle(lang: string, club: string): Promise<string | null> {
 
 async function download(row: Row, force: boolean): Promise<Result> {
   const file = path(`public/crests/${row.slug}.png`);
+  if (!row.title) return { ...row, status: "omitido" };
   if (existsSync(file) && !force) return { ...row, status: "ya estaba" };
 
   let status: Result["status"] = "nuevo";
@@ -191,12 +194,13 @@ for (const row of rows) {
     results.push({ ...row, status: "error", detail: error instanceof Error ? error.message : String(error) });
     console.log(`error      ${row.slug}: ${results.at(-1)?.detail}`);
   }
-  if (results.at(-1)?.status !== "ya estaba") await sleep(DELAY_MS);
+  const last = results.at(-1)?.status;
+  if (last !== "ya estaba" && last !== "omitido") await sleep(DELAY_MS);
 }
 
-writeFileSync(path("crests-revision.html"), reviewHtml(results));
+writeFileSync(path("crests-revision.html"), reviewHtml(results.filter((r) => r.status !== "omitido")));
 const count = (status: Result["status"]) => results.filter((r) => r.status === status).length;
 console.log(
   `\n${count("nuevo")} nuevos, ${count("búsqueda")} por búsqueda (revisalos), ${count("ya estaba")} ya estaban, ` +
-    `${count("sin imagen")} sin imagen, ${count("error")} con error.\nAbrí crests-revision.html para revisarlos.`,
+    `${count("sin imagen")} sin imagen, ${count("omitido")} omitidos (sin escudo conocido), ${count("error")} con error.\nAbrí crests-revision.html para revisarlos.`,
 );
