@@ -21,6 +21,8 @@ export type TournamentSeed = {
   first_year: number | null;
   last_year: number | null;
   active: boolean;
+  /** Posición en docs/orden.md (1 = más importante); la pone applyOrder. */
+  queue_order?: number | null;
 };
 
 /** Países del alcance, por el nombre que usan los títulos de docs/torneos.md. */
@@ -305,6 +307,7 @@ export function buildTournamentSeedSql(tournaments: TournamentSeed[]): string {
         t.first_year,
         t.last_year,
         t.active,
+        t.queue_order ?? null,
       ]
         .map(sqlValue)
         .join(", "),
@@ -317,18 +320,17 @@ export function buildTournamentSeedSql(tournaments: TournamentSeed[]): string {
 
 insert into public.tournament (
   slug, name, description, team_type, scope, organizer, country_id,
-  category, kind, frequency, first_year, last_year, active
+  category, kind, frequency, first_year, last_year, active, queue_order
 )
 select
   v.slug, v.name, v.description, v.team_type::public.team_type, v.scope::public.tournament_scope,
   v.organizer, c.id, v.category::public.team_category, v.kind::public.tournament_kind,
-  v.frequency, v.first_year::smallint, v.last_year::smallint, v.active
+  v.frequency, v.first_year::smallint, v.last_year::smallint, v.active, v.queue_order::smallint
 from (values
 ${values}
 ) as v(ord, slug, name, description, team_type, scope, organizer, country_code,
-       category, kind, frequency, first_year, last_year, active)
+       category, kind, frequency, first_year, last_year, active, queue_order)
 left join public.country c on c.code = v.country_code
--- Respeta el orden de docs/torneos.md (es el orden de la cola en el panel).
 order by v.ord
 on conflict (slug) do update set
   name        = excluded.name,
@@ -342,6 +344,7 @@ on conflict (slug) do update set
   frequency   = excluded.frequency,
   first_year  = excluded.first_year,
   last_year   = excluded.last_year,
-  active      = excluded.active;
+  active      = excluded.active,
+  queue_order = excluded.queue_order;
 `;
 }

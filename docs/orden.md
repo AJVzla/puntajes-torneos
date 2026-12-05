@@ -1,0 +1,90 @@
+# Orden de importancia de los torneos
+
+> Es el orden de la **cola del panel de control**: arriba los más importantes, y `→` va al siguiente de la lista.
+> **No es un puntaje**: sirve solo para decidir en qué orden se puntúan. Reacomodalo como quieras moviendo líneas; manda la posición de cada línea (el número de adelante es solo para leer, no hace falta renumerar).
+> Tiene que estar cada torneo de `docs/torneos.md` exactamente una vez. Lo lee `pnpm db:seed:generate`.
+
+## Criterio del borrador
+
+1. Los mundiales y las copas continentales principales (de selecciones y de clubes).
+2. Las ligas de los países fuertes: Inglaterra, España, Italia y Alemania, después Brasil, Argentina y Francia, y al final Portugal y Países Bajos.
+3. Los otros torneos mundiales y las copas continentales secundarias.
+4. Las copas nacionales, en el mismo orden de países.
+5. Los torneos continentales menores e históricos, las copas de la liga y las supercopas.
+6. Al final, los juveniles.
+
+## Lista
+
+1. `copa-mundial-de-la-fifa` · Copa Mundial de la FIFA (Mundial)
+2. `uefa-champions-league` · UEFA Champions League (Continental)
+3. `copa-mundial-de-clubes-de-la-fifa-32-equipos` · Copa Mundial de Clubes de la FIFA (32 equipos) (Mundial)
+4. `eurocopa` · Eurocopa (Continental)
+5. `copa-libertadores` · Copa Libertadores (Continental)
+6. `copa-america` · Copa América (Continental)
+7. `copa-intercontinental` · Copa Intercontinental (Intercontinental, histórico)
+8. `copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos` · Copa Mundial de Clubes de la FIFA (formato de 7 equipos) (Mundial, histórico)
+9. `premier-league-eng` · Premier League (ENG)
+10. `laliga-esp` · LaLiga (ESP)
+11. `serie-a-ita` · Serie A (ITA)
+12. `bundesliga-ger` · Bundesliga (GER)
+13. `copa-intercontinental-de-la-fifa` · Copa Intercontinental de la FIFA (Mundial)
+14. `campeonato-brasileno-serie-a-bra` · Campeonato Brasileño Serie A (BRA)
+15. `primera-division-campeonatos-historicos-arg` · Primera División: campeonatos históricos (ARG, histórico)
+16. `ligue-1-fra` · Ligue 1 (FRA)
+17. `juegos-olimpicos` · Juegos Olímpicos (Mundial)
+18. `copa-confederaciones` · Copa Confederaciones (Mundial, histórico)
+19. `finalissima` · Finalissima (Intercontinental)
+20. `uefa-europa-league` · UEFA Europa League (Continental)
+21. `recopa-de-europa` · Recopa de Europa (Continental, histórico)
+22. `copa-sudamericana` · Copa Sudamericana (Continental)
+23. `uefa-nations-league` · UEFA Nations League (Continental)
+24. `campeon-de-liga-arg` · Campeón de Liga (ARG)
+25. `primeira-liga-por` · Primeira Liga (POR)
+26. `eredivisie-ned` · Eredivisie (NED)
+27. `torneo-apertura-arg` · Torneo Apertura (ARG)
+28. `torneo-clausura-arg` · Torneo Clausura (ARG)
+29. `copa-de-ferias` · Copa de Ferias (Continental, histórico)
+30. `supercopa-de-la-uefa` · Supercopa de la UEFA (Continental)
+31. `recopa-sudamericana` · Recopa Sudamericana (Continental)
+32. `supercopa-sudamericana` · Supercopa Sudamericana (Continental, histórico)
+33. `uefa-conference-league` · UEFA Conference League (Continental)
+34. `fa-cup-eng` · FA Cup (ENG)
+35. `copa-del-rey-esp` · Copa del Rey (ESP)
+36. `copa-italia-ita` · Copa Italia (ITA)
+37. `copa-de-alemania-ger` · Copa de Alemania (GER)
+38. `copa-de-brasil-bra` · Copa de Brasil (BRA)
+39. `copa-argentina-arg` · Copa Argentina (ARG)
+40. `copa-de-francia-fra` · Copa de Francia (FRA)
+41. `copa-de-portugal-por` · Copa de Portugal (POR)
+42. `copa-de-los-paises-bajos-ned` · Copa de los Países Bajos (NED)
+43. `copa-artemio-franchi` · Copa Artemio Franchi (Intercontinental, histórico)
+44. `copa-conmebol` · Copa CONMEBOL (Continental, histórico)
+45. `copa-mercosur` · Copa Mercosur (Continental, histórico)
+46. `copa-interamericana` · Copa Interamericana (Continental, histórico)
+47. `copa-merconorte` · Copa Merconorte (Continental, histórico)
+48. `copa-intertoto` · Copa Intertoto (Continental, histórico)
+49. `copa-de-la-liga-eng` · Copa de la Liga (ENG)
+50. `copa-de-la-liga-profesional-arg` · Copa de la Liga Profesional (ARG, histórico)
+51. `copa-de-la-liga-de-francia-fra` · Copa de la Liga de Francia (FRA, histórico)
+52. `copa-de-la-liga-de-alemania-ger` · Copa de la Liga de Alemania (GER, histórico)
+53. `copa-de-la-liga-por` · Copa de la Liga (POR)
+54. `copa-de-la-liga-esp` · Copa de la Liga (ESP, histórico)
+55. `trofeo-de-campeones-arg` · Trofeo de Campeones (ARG)
+56. `supercopa-de-espana-esp` · Supercopa de España (ESP)
+57. `supercopa-de-italia-ita` · Supercopa de Italia (ITA)
+58. `community-shield-eng` · Community Shield (ENG)
+59. `supercopa-de-alemania-ger` · Supercopa de Alemania (GER)
+60. `supercopa-de-brasil-bra` · Supercopa de Brasil (BRA)
+61. `supercopa-argentina-arg` · Supercopa Argentina (ARG)
+62. `supercopa-internacional-arg` · Supercopa Internacional (ARG)
+63. `recopa-de-campeones-arg` · Recopa de Campeones (ARG)
+64. `trofeo-de-campeones-fra` · Trofeo de Campeones (FRA)
+65. `supercopa-de-portugal-por` · Supercopa de Portugal (POR)
+66. `supercopa-de-los-paises-bajos-ned` · Supercopa de los Países Bajos (NED)
+67. `copa-mundial-sub-20-de-la-fifa` · Copa Mundial Sub-20 de la FIFA (Mundial)
+68. `eurocopa-sub-21` · Eurocopa Sub-21 (Continental)
+69. `copa-mundial-sub-17-de-la-fifa` · Copa Mundial Sub-17 de la FIFA (Mundial)
+70. `campeonato-sudamericano-sub-20` · Campeonato Sudamericano Sub-20 (Continental)
+71. `eurocopa-sub-19` · Eurocopa Sub-19 (Continental)
+72. `campeonato-sudamericano-sub-17` · Campeonato Sudamericano Sub-17 (Continental)
+73. `eurocopa-sub-17` · Eurocopa Sub-17 (Continental)

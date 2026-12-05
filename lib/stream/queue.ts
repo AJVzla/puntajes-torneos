@@ -13,7 +13,7 @@ export const DEFAULT_FILTERS: QueueFilters = {
   category: "all",
 };
 
-/** Torneos que todavía no se revelaron y pasan los filtros, en el orden del catálogo. */
+/** Torneos que todavía no se revelaron y pasan los filtros, en orden de importancia (docs/orden.md). */
 export function filterQueue(
   tournaments: ControlTournament[],
   filters: QueueFilters,

@@ -54,6 +54,7 @@ type TournamentRow = {
   active: boolean;
   logo_url: string | null;
   description: string | null;
+  queue_order: number | null;
   status: TournamentStatus;
   revealed_at: string | null;
   revealed_in_session_id: number | null;
@@ -139,6 +140,7 @@ export type Database = {
           | "active"
           | "logo_url"
           | "description"
+          | "queue_order"
           | "status"
           | "revealed_at"
           | "revealed_in_session_id"
