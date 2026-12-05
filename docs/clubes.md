@@ -271,6 +271,29 @@
 | Defensa y Justicia | ARG |
 | Rosario Central | ARG |
 | Talleres | ARG |
+| Alumni | ARG |
+| Banfield | ARG |
+| Belgrano | ARG |
+| Belgrano Athletic | ARG |
+| Central Córdoba de Santiago del Estero | ARG |
+| Chacarita Juniors | ARG |
+| Club Porteño | ARG |
+| Colón | ARG |
+| Dock Sud | ARG |
+| Estudiantil Porteño | ARG |
+| Ferro Carril Oeste | ARG |
+| Gimnasia y Esgrima La Plata | ARG |
+| Huracán | ARG |
+| Independiente Rivadavia | ARG |
+| Lomas Academy | ARG |
+| Lomas Athletic | ARG |
+| Newell's Old Boys | ARG |
+| Old Caledonians | ARG |
+| Patronato | ARG |
+| Platense | ARG |
+| Quilmes | ARG |
+| Sportivo Barracas | ARG |
+| St. Andrew's | ARG |
 | Santos | BRA |
 | Cruzeiro | BRA |
 | Flamengo | BRA |
