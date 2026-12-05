@@ -25,7 +25,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${inter.variable} ${anton.variable} dark h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      {/* suppressHydrationWarning: extensiones como ColorZilla le agregan atributos al body. */}
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         {children}
         <Toaster />
       </body>

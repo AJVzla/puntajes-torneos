@@ -16,8 +16,8 @@ cp .env.example .env.local   # completar URL y publishable key de Supabase
 ```bash
 pnpm exec supabase login                # una sola vez: autoriza la CLI en el navegador
 pnpm db:link --project-ref TU_PROJECT_ID  # el ID de 20 letras de tu URL (xxxx.supabase.co)
-pnpm db:push     # aplica supabase/migrations y el seed de supabase/seed
-pnpm db:seed     # regenera el seed de torneos desde docs/torneos.md y lo aplica
+pnpm db:push     # aplica supabase/migrations
+pnpm db:seed     # regenera los seeds, aplica las migraciones y corre los seeds en Supabase
 pnpm db:types    # regenera types/database.ts desde tu proyecto
 ```
 
@@ -45,7 +45,7 @@ pnpm test        # tests (Vitest)
 
 ## Catálogo de torneos
 
-`docs/torneos.md` es la fuente de verdad. `pnpm db:seed:generate` lo lee y escribe `supabase/seed/02_torneos.sql` (no se edita a mano). El seed inserta o actualiza los torneos por slug y nunca toca su estado ni su puntaje, así que se puede volver a correr después de un stream.
+`docs/torneos.md` es la fuente de verdad. `pnpm db:seed:generate` lo lee y escribe `supabase/seed/02_torneos.sql` (no se edita a mano). El seed inserta o actualiza los torneos por slug y nunca toca su estado ni su puntaje, así que se puede volver a correr después de un stream. `pnpm db:seed` corre los archivos de seed con `supabase db query` y no con `db push --include-seed`, porque esta última, si un seed ya se aplicó y cambió, solo actualiza el hash y no lo vuelve a correr.
 
 Los campeones salen de `docs/campeones/*.md` (un archivo por tanda, con la fuente de cada torneo) y los países de `docs/paises.md`. El mismo comando escribe `supabase/seed/03_campeones.sql`: crea los equipos y las ediciones, y para cada torneo que tiene campeones en esos archivos borra las ediciones que ya no figuran. Si un campeón está mal, se corrige en el `.md` y se vuelve a correr `pnpm db:seed`.
 

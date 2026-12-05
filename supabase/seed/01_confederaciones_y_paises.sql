@@ -1,6 +1,10 @@
 -- Seed base: confederaciones y los 9 países del alcance.
 -- Es idempotente: se puede correr más de una vez sin duplicar filas.
 -- Los torneos se cargan en el paso 2 desde docs/torneos.md (sin puntajes).
+-- Va en un bloque DO para poder correrlo con `supabase db query -f`, que no acepta varios comandos.
+
+do $seed$
+begin
 
 insert into public.confederation (code, name) values
   ('FIFA', 'Federación Internacional de Fútbol Asociación'),
@@ -25,3 +29,6 @@ from (values
 join public.confederation c on c.code = v.confederation
 on conflict (code) do update
   set name = excluded.name, confederation_id = excluded.confederation_id;
+
+end
+$seed$;
