@@ -5,6 +5,7 @@
 > Código: FIFA de 3 letras. Bandera: archivo en `public/flags/<código>.svg`.
 > Los países históricos (URSS, Yugoslavia, Checoslovaquia, Alemania Democrática) son selecciones propias.
 > Alemania Federal cuenta como Alemania, como lo hace la FIFA.
+> Los clubes se asignan al país donde están hoy (Estrella Roja: Serbia; Dinamo de Kiev: Ucrania; Magdeburgo: Alemania).
 
 | Código | Nombre | Confederación | Estado |
 |---|---|---|---|
@@ -36,12 +37,18 @@
 | SWE | Suecia | UEFA | Activo |
 | TUR | Turquía | UEFA | Activo |
 | UKR | Ucrania | UEFA | Activo |
+| CRO | Croacia | UEFA | Activo |
+| GEO | Georgia | UEFA | Activo |
+| ROU | Rumania | UEFA | Activo |
+| SCO | Escocia | UEFA | Activo |
+| SVK | Eslovaquia | UEFA | Activo |
 | GBR | Gran Bretaña | UEFA | Histórico |
 | GDR | Alemania Democrática | UEFA | Histórico |
 | TCH | Checoslovaquia | UEFA | Histórico |
 | URS | URSS | UEFA | Histórico |
 | YUG | Yugoslavia | UEFA | Histórico |
 | MEX | México | CONCACAF | Activo |
+| USA | Estados Unidos | CONCACAF | Activo |
 | CMR | Camerún | CAF | Activo |
 | GHA | Ghana | CAF | Activo |
 | MAR | Marruecos | CAF | Activo |

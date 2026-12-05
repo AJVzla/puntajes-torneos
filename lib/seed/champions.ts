@@ -9,6 +9,7 @@ import type { Enums } from "@/types/database";
 import { slugify, sqlValue, type TournamentSeed } from "./tournaments.ts";
 
 export type CountrySeed = { code: string; name: string; confederation: string; active: boolean };
+export type ClubSeed = { name: string; country_code: string };
 export type ChampionRow = { season: string; champion: string; notes: string | null };
 export type TournamentChampions = { slug: string; rows: ChampionRow[] };
 
@@ -77,6 +78,18 @@ export function parseCountriesMarkdown(markdown: string): CountrySeed[] {
   return countries;
 }
 
+/** docs/clubes.md: tabla Club | País (código FIFA). */
+export function parseClubsMarkdown(markdown: string, countries: CountrySeed[]): ClubSeed[] {
+  const codes = new Set(countries.map((c) => c.code));
+  const seen = new Set<string>();
+  return tableRows(markdown.split("\n")).map(([name, code]) => {
+    if (!codes.has(code)) throw new Error(`País desconocido para el club ${name}: ${code}`);
+    if (seen.has(name)) throw new Error(`Club repetido: ${name}`);
+    seen.add(name);
+    return { name, country_code: code };
+  });
+}
+
 /** "## Torneo" + "`slug`" + tabla Temporada | Campeón | Notas. */
 export function parseChampionsMarkdown(markdown: string): TournamentChampions[] {
   const result: TournamentChampions[] = [];
@@ -119,35 +132,60 @@ export function nationalTeam(country: CountrySeed, category: Enums<"team_categor
   };
 }
 
+export function clubTeam(club: ClubSeed): TeamSeed {
+  return {
+    slug: slugify(club.name),
+    name: club.name,
+    short_name: club.name,
+    type: "club",
+    country_code: club.country_code,
+    category: "senior",
+  };
+}
+
 export function buildChampionsData(
   countries: CountrySeed[],
+  clubs: ClubSeed[],
   tournaments: TournamentSeed[],
   champions: TournamentChampions[],
 ) {
   const countryByName = new Map(countries.map((c) => [c.name, c]));
+  const clubByName = new Map(clubs.map((c) => [c.name, c]));
   const tournamentBySlug = new Map(tournaments.map((t) => [t.slug, t]));
   const teams = new Map<string, TeamSeed>();
   const editions: EditionSeed[] = [];
   const done = new Set<string>();
+
+  function resolveTeam(champion: string, tournament: TournamentSeed, slug: string): TeamSeed {
+    if (tournament.team_type === "national") {
+      const country = countryByName.get(champion);
+      if (!country) throw new Error(`País desconocido en ${slug}: "${champion}" (agregalo a docs/paises.md)`);
+      return nationalTeam(country, tournament.category);
+    }
+    const club = clubByName.get(champion);
+    if (!club) throw new Error(`Club desconocido en ${slug}: "${champion}" (agregalo a docs/clubes.md)`);
+    return clubTeam(club);
+  }
 
   for (const { slug, rows } of champions) {
     const tournament = tournamentBySlug.get(slug);
     if (!tournament) throw new Error(`Torneo desconocido: ${slug}`);
     if (done.has(slug)) throw new Error(`Torneo repetido en campeones: ${slug}`);
     done.add(slug);
-    if (tournament.team_type !== "national") throw new Error(`Campeones de clubes todavía no soportados: ${slug}`);
 
     const perSeason = new Map<string, number>();
     for (const row of rows) perSeason.set(row.season, (perSeason.get(row.season) ?? 0) + 1);
 
     const seen = new Set<string>();
     for (const row of rows) {
-      const country = countryByName.get(row.champion);
-      if (!country) throw new Error(`País desconocido en ${slug}: "${row.champion}" (agregalo a docs/paises.md)`);
-      const team = nationalTeam(country, tournament.category);
+      const team = resolveTeam(row.champion, tournament, slug);
       const key = `${row.season}|${team.slug}`;
       if (seen.has(key)) throw new Error(`Fila repetida en ${slug}: ${row.season} ${row.champion}`);
       seen.add(key);
+      const existing = teams.get(team.slug);
+      if (existing && (existing.name !== team.name || existing.type !== team.type)) {
+        throw new Error(`Dos equipos con el mismo slug: ${existing.name} y ${team.name}`);
+      }
       teams.set(team.slug, team);
       editions.push({
         tournament_slug: slug,
