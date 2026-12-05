@@ -38,6 +38,16 @@
 | Udinese | ITA |
 | Bologna | ITA |
 | Perugia | ITA |
+| Genoa | ITA |
+| Pro Vercelli | ITA |
+| Casale | ITA |
+| Novese | ITA |
+| Torino | ITA |
+| Cagliari | ITA |
+| Hellas Verona | ITA |
+| Vado | ITA |
+| Venezia | ITA |
+| Vicenza | ITA |
 | Manchester United | ENG |
 | Liverpool | ENG |
 | Nottingham Forest | ENG |
