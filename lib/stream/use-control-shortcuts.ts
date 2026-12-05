@@ -16,7 +16,8 @@ const DIGIT_WINDOW_MS = 1200;
 function isTyping(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+    (target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
   );
 }
 
@@ -39,7 +40,10 @@ export function useControlShortcuts(handlers: Handlers) {
       const h = ref.current;
       const typing = isTyping(event.target);
 
-      if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+      if (
+        event.key === "Enter" &&
+        !(event.target instanceof HTMLButtonElement)
+      ) {
         event.preventDefault();
         h.onEnter();
         return;
@@ -56,7 +60,8 @@ export function useControlShortcuts(handlers: Handlers) {
         h.onUndo();
       } else if (/^\d$/.test(event.key)) {
         const now = Date.now();
-        const previous = now - buffer.current.at < DIGIT_WINDOW_MS ? buffer.current.value : "";
+        const previous =
+          now - buffer.current.at < DIGIT_WINDOW_MS ? buffer.current.value : "";
         let value = `${previous}${event.key}`;
         if (Number(value) > 100) value = event.key;
         buffer.current = { value, at: now };

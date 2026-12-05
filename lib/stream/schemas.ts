@@ -9,7 +9,10 @@ export const pointsSchema = z
   .min(MIN_POINTS, "Mínimo 0.")
   .max(MAX_POINTS, "Máximo 100.");
 
-export const scoreSchema = z.object({ tournamentId: tournamentIdSchema, points: pointsSchema });
+export const scoreSchema = z.object({
+  tournamentId: tournamentIdSchema,
+  points: pointsSchema,
+});
 
 export const sessionTitleSchema = z
   .string()
