@@ -43,10 +43,10 @@
 |---|---|---|---|
 | Copa Mundial de Clubes de la FIFA (32 equipos) | Mundial | 4 años (desde 2025) | Activo |
 | Copa Intercontinental de la FIFA | Mundial | Anual (desde 2024) | Activo |
-| Derby de las Américas de la FIFA (etapa de la Intercontinental) | Interconfederación | Anual | Activo · [definir si es torneo aparte] |
-| Copa Challenger de la FIFA (etapa de la Intercontinental) | Interconfederación | Anual | Activo · [definir si es torneo aparte] |
 | Copa Mundial de Clubes de la FIFA (formato de 7 equipos) | Mundial | — | Histórico (2000–2023) |
 | Copa Intercontinental (Europa vs. Sudamérica) | Intercontinental | — | Histórico (1960–2004) |
+
+> El Derby de las Américas y la Copa Challenger son etapas de la Copa Intercontinental de la FIFA: no se cargan como torneos aparte.
 
 ### 2.2 UEFA
 
@@ -57,7 +57,7 @@
 | UEFA Conference League | Anual (desde 2021-22) | Activo |
 | Supercopa de la UEFA | Anual | Activo |
 | Recopa de Europa (Cup Winners' Cup) | — | Histórico (1960–1999) |
-| Copa de Ferias | — | Histórico (1955–1971) · [definir si es oficial] |
+| Copa de Ferias | — | Histórico (1955–1971) |
 | Copa Intertoto | — | Histórico (1995–2008) |
 
 ### 2.3 CONMEBOL
@@ -91,7 +91,7 @@ En 2026 la AFA puso en juego ocho títulos oficiales de Primera División.
 | Supercopa Argentina (Trofeo de Campeones vs. Copa Argentina) | Supercopa | Activo |
 | Supercopa Internacional (Campeón de Liga vs. Trofeo de Campeones) | Supercopa | Activo |
 | Recopa de Campeones (triangular) | Triangular de campeones | Nuevo (2026) |
-| Campeonatos de liga históricos (Metropolitano, Nacional, Superliga, etc.) | Liga | Histórico · [definir cuáles y cómo agruparlos] |
+| Primera División: campeonatos históricos (Metropolitano, Nacional, Superliga, etc.) | Liga | Histórico |
 | Copa de la Liga Profesional | Copa de la Liga | Histórico (2020–2024) |
 
 ### 3.2 Brasil (CBF)
