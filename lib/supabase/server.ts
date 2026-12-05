@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
 import { getSupabaseEnv } from "./env";
@@ -10,6 +11,9 @@ import { getSupabaseEnv } from "./env";
 export async function createClient() {
   const { url, publishableKey } = getSupabaseEnv();
   const cookieStore = await cookies();
+  // El cliente de Supabase lee Date.now() al iniciar: con Cache Components eso
+  // tiene que pasar en tiempo de request, nunca en el prerender.
+  await io();
 
   return createServerClient<Database>(url, publishableKey, {
     cookies: {
