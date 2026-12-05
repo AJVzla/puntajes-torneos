@@ -112,7 +112,7 @@ pnpm build      # build de producción
 pnpm lint       # ESLint
 pnpm typecheck  # tsc --noEmit
 pnpm test       # tests
-pnpm db:seed:generate  # regenera supabase/seed/02_torneos.sql desde docs/torneos.md
+pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md) y 03_campeones.sql (docs/paises.md + docs/campeones/)
 pnpm db:seed    # regenera el seed y lo aplica en Supabase (sin puntajes)
 ```
 
@@ -245,7 +245,7 @@ types/
 1. **Antes de programar algo no trivial:** proponé un plan breve (archivos que vas a tocar, enfoque, dudas) y esperá mi OK.
 2. **Construí en partes verticales:** una funcionalidad completa por vez (UI + lógica + datos), no capas enteras.
 3. **Cambios chicos y enfocados.** No refactorices ni toques código fuera del alcance de la tarea sin avisar.
-4. **Si algo es ambiguo, preguntá** en vez de asumir. **Nunca inventes puntajes ni datos de palmarés**: los puntajes los pone el streamer y los campeones se cargan desde el admin.
+4. **Si algo es ambiguo, preguntá** en vez de asumir. **Nunca inventes puntajes ni datos de palmarés**: los puntajes los pone el streamer y los campeones salen de `docs/campeones/` (con fuente por torneo, revisados por mí) o del admin.
 5. Al terminar cada tarea, resumí qué cambió, qué archivos tocaste y qué queda pendiente.
 6. Commits chicos con mensajes claros: `feat:`, `fix:`, `refactor:`, `style:`, `chore:`.
 
@@ -294,7 +294,8 @@ types/
 - Solo fútbol **masculino** en v1.
 - Clubes: solo **primera división** + copas y supercopas nacionales oficiales.
 - Selecciones: desde **Sub-17** hasta mayores.
-- Campeones cargados **a mano desde el admin**.
+- Campeones: Claude investiga el historial completo **con fuentes** en `docs/campeones/` (una tanda por PR), yo lo reviso y el seed lo carga. La ficha (últimos 5, máximo ganador, desde cuándo) se calcula de las ediciones.
+- Alemania Federal cuenta como Alemania; URSS, Yugoslavia, Checoslovaquia y Alemania Democrática son selecciones históricas propias. Banderas en `public/flags/`.
 - Los torneos históricos se puntúan y **suman** al ranking.
 - El Derby de las Américas y la Copa Challenger son **etapas** de la Copa Intercontinental de la FIFA, no torneos aparte.
 - La Copa de Ferias se carga como torneo **histórico**.
