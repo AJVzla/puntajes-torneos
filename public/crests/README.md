@@ -12,5 +12,5 @@ Origen de los primeros 133: repositorio público [luukhopman/football-logos](htt
 
 1. `pnpm crests:download`: baja la imagen principal de cada artículo (PNG de 256 px) y no pisa los que ya están.
 2. Abrí `crests-revision.html` (en la raíz) y revisá que cada escudo sea el correcto. Los de borde dorado salieron de una búsqueda.
-3. Si uno está mal: corregí el título en el CSV, borrá el PNG y corré `pnpm crests:download <slug>`.
+3. Si uno está mal: corregí el título en el CSV, borrá el PNG y corré `pnpm crests:download <slug>`. Si el club no tiene escudo en Wikipedia, poné `-` en la columna `wikipedia` y el script lo saltea.
 4. Commit de los PNG nuevos y `pnpm db:seed`.

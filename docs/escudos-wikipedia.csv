@@ -20,7 +20,7 @@ huracan,Huracán,ARG,en:Club Atlético Huracán
 independiente,Independiente,ARG,en:Club Atlético Independiente
 independiente-rivadavia,Independiente Rivadavia,ARG,en:Independiente Rivadavia
 lanus,Lanús,ARG,en:Club Atlético Lanús
-lomas-academy,Lomas Academy,ARG,es:Lomas Academy
+lomas-academy,Lomas Academy,ARG,-
 lomas-athletic,Lomas Athletic,ARG,en:Lomas Athletic Club
 newell-s-old-boys,Newell's Old Boys,ARG,en:Newell's Old Boys
 old-caledonians,Old Caledonians,ARG,es:Old Caledonians
@@ -32,7 +32,7 @@ river-plate,River Plate,ARG,en:Club Atlético River Plate
 rosario-central,Rosario Central,ARG,en:Rosario Central
 san-lorenzo,San Lorenzo,ARG,en:San Lorenzo de Almagro
 sportivo-barracas,Sportivo Barracas,ARG,en:Club Sportivo Barracas
-st-andrew-s,St. Andrew's,ARG,es:Saint Andrew's Athletic Club
+st-andrew-s,St. Andrew's,ARG,-
 talleres,Talleres,ARG,en:Talleres de Córdoba
 velez-sarsfield,Vélez Sarsfield,ARG,en:Club Atlético Vélez Sarsfield
 first-vienna,First Vienna,AUT,en:First Vienna FC
@@ -93,7 +93,7 @@ royal-engineers,Royal Engineers,ENG,en:Royal Engineers A.F.C.
 sheffield-wednesday,Sheffield Wednesday,ENG,en:Sheffield Wednesday F.C.
 stoke-city,Stoke City,ENG,en:Stoke City F.C.
 swindon-town,Swindon Town,ENG,en:Swindon Town F.C.
-wanderers,Wanderers,ENG,en:Wanderers F.C.
+wanderers,Wanderers,ENG,-
 west-bromwich-albion,West Bromwich Albion,ENG,en:West Bromwich Albion F.C.
 wigan-athletic,Wigan Athletic,ENG,en:Wigan Athletic F.C.
 wimbledon,Wimbledon,ENG,en:Wimbledon F.C.
@@ -111,7 +111,7 @@ excelsior-roubaix,Excelsior Roubaix,FRA,fr:Excelsior Athlétic Club de Roubaix
 gueugnon,Gueugnon,FRA,en:FC Gueugnon
 guingamp,Guingamp,FRA,en:En Avant Guingamp
 nancy,Nancy,FRA,en:AS Nancy Lorraine
-nancy-lorraine,Nancy-Lorraine,FRA,fr:FC Nancy (1935)
+nancy-lorraine,Nancy-Lorraine,FRA,-
 olympique-de-pantin,Olympique de Pantin,FRA,fr:Olympique de Pantin
 racing-de-paris,Racing de París,FRA,en:Racing Club de France Football
 red-star,Red Star,FRA,en:Red Star F.C.
@@ -161,10 +161,10 @@ fc-eindhoven,FC Eindhoven,NED,en:FC Eindhoven
 fc-wageningen,FC Wageningen,NED,en:FC Wageningen
 fortuna-54,Fortuna'54,NED,en:Fortuna '54
 hbs-craeyenhout,HBS Craeyenhout,NED,en:HBS Craeyenhout
-hfc-haarlem,HFC Haarlem,NED,en:HFC Haarlem
+hfc-haarlem,HFC Haarlem,NED,en:Koninklijke HFC
 hvv-den-haag,HVV Den Haag,NED,en:HVV Den Haag
 haarlem,Haarlem,NED,en:HFC Haarlem
-longa,LONGA,NED,nl:LONGA
+longa,LONGA,NED,-
 limburgia,Limburgia,NED,en:SV Limburgia
 quick-1888,Quick 1888,NED,nl:Quick 1888
 quick-den-haag,Quick Den Haag,NED,en:HVV Quick
@@ -175,13 +175,13 @@ roda-jc,Roda JC,NED,en:Roda JC Kerkrade
 roermond,Roermond,NED,nl:RKVV Roermond
 sc-enschede,SC Enschede,NED,en:Sportclub Enschede
 svv,SVV,NED,en:SVV (football club)
-schoten,Schoten,NED,nl:Schoten (voetbalclub)
+schoten,Schoten,NED,-
 voc-rotterdam,VOC Rotterdam,NED,en:VOC Rotterdam
 vsv-velsen,VSV Velsen,NED,nl:VSV (Velsen)
-vuc-den-haag,VUC Den Haag,NED,en:VUC (football club)
+vuc-den-haag,VUC Den Haag,NED,-
 vvv-venlo,VVV-Venlo,NED,en:VVV-Venlo
-velocitas-breda,Velocitas Breda,NED,nl:Velocitas (Breda)
-velocitas-groningen,Velocitas Groningen,NED,nl:Velocitas 1897
+velocitas-breda,Velocitas Breda,NED,-
+velocitas-groningen,Velocitas Groningen,NED,-
 zfc-zaandam,ZFC Zaandam,NED,nl:ZFC Zaandam
 olimpia,Olimpia,PAR,en:Club Olimpia
 cienciano,Cienciano,PER,en:Cienciano
