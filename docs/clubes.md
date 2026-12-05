@@ -177,6 +177,53 @@
 | Ajax | NED |
 | Feyenoord | NED |
 | PSV | NED |
+| ADO Den Haag | NED |
+| AZ | NED |
+| BVV Den Bosch | NED |
+| Be Quick 1887 | NED |
+| CVV | NED |
+| Concordia | NED |
+| DFC | NED |
+| DOS | NED |
+| DWS | NED |
+| De Volewijckers | NED |
+| FC Eindhoven | NED |
+| FC Groningen | NED |
+| FC Twente | NED |
+| FC Utrecht | NED |
+| FC Wageningen | NED |
+| Fortuna'54 | NED |
+| Go Ahead Eagles | NED |
+| HBS Craeyenhout | NED |
+| HFC Haarlem | NED |
+| HVV Den Haag | NED |
+| Haarlem | NED |
+| Heerenveen | NED |
+| Heracles Almelo | NED |
+| LONGA | NED |
+| Limburgia | NED |
+| NAC Breda | NED |
+| PEC Zwolle | NED |
+| Quick 1888 | NED |
+| Quick Den Haag | NED |
+| RAP Amsterdam | NED |
+| RCH | NED |
+| Rapid JC | NED |
+| Roda JC | NED |
+| Roermond | NED |
+| SC Enschede | NED |
+| SVV | NED |
+| Schoten | NED |
+| Sparta Rotterdam | NED |
+| VOC Rotterdam | NED |
+| VSV Velsen | NED |
+| VUC Den Haag | NED |
+| VVV-Venlo | NED |
+| Velocitas Breda | NED |
+| Velocitas Groningen | NED |
+| Vitesse | NED |
+| Willem II | NED |
+| ZFC Zaandam | NED |
 | Benfica | POR |
 | Porto | POR |
 | Sporting de Lisboa | POR |
