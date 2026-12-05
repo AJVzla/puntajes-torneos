@@ -16,6 +16,7 @@ cp .env.example .env.local   # completar URL y publishable key de Supabase
 ```bash
 pnpm db:link     # pide el project ref y la contraseña de la base
 pnpm db:push     # aplica supabase/migrations y el seed de supabase/seed
+pnpm db:seed     # regenera el seed de torneos desde docs/torneos.md y lo aplica
 pnpm db:types    # regenera types/database.ts desde tu proyecto
 ```
 
@@ -40,6 +41,10 @@ pnpm lint        # ESLint
 pnpm typecheck   # tipos de rutas + tsc --noEmit
 pnpm test        # tests (Vitest)
 ```
+
+## Catálogo de torneos
+
+`docs/torneos.md` es la fuente de verdad. `pnpm db:seed:generate` lo lee y escribe `supabase/seed/02_torneos.sql` (no se edita a mano). El seed inserta o actualiza los torneos por slug y nunca toca su estado ni su puntaje, así que se puede volver a correr después de un stream.
 
 ## Cómo se protegen los puntajes
 

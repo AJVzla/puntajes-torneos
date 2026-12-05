@@ -12,6 +12,8 @@
     "test:watch": "vitest",
     "db:link": "supabase link",
     "db:push": "supabase db push --include-seed",
+    "db:seed:generate": "node --experimental-strip-types --no-warnings scripts/generate-tournament-seed.ts",
+    "db:seed": "pnpm db:seed:generate && supabase db push --include-seed",
     "db:types": "supabase gen types typescript --linked --schema public > types/database.ts"
   },
   "dependencies": {

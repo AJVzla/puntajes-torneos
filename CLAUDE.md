@@ -53,7 +53,7 @@
 - **Solo los torneos `revealed` cuentan en el ranking público y aparecen con puntaje en las páginas públicas.** Hasta que se revela, el puntaje no sale del servidor (evita spoilers si alguien inspecciona la página).
 - Cada cambio de puntaje queda registrado en un historial (quién, cuándo, valor anterior y nuevo, y en qué stream).
 - Los formatos que cambiaron mucho se tratan como **torneos separados** (p. ej. "Mundial de Clubes de 7 equipos (2000–2023)" y "Mundial de Clubes de 32 equipos (2025–)").
-- Los torneos que ya no existen (históricos) se guardan con `active = false` y también se puntúan y suman. [Confirmar]
+- Los torneos que ya no existen (históricos) se guardan con `active = false` y también se puntúan y suman.
 - Rankings: siempre separados en **clubes** y **selecciones**. Las selecciones juveniles suman al ranking de selecciones de su país, con un filtro para ver solo mayores o solo juveniles.
 
 ---
@@ -112,7 +112,8 @@ pnpm build      # build de producción
 pnpm lint       # ESLint
 pnpm typecheck  # tsc --noEmit
 pnpm test       # tests
-pnpm db:seed    # carga docs/torneos.md como seed inicial (sin puntajes)
+pnpm db:seed:generate  # regenera supabase/seed/02_torneos.sql desde docs/torneos.md
+pnpm db:seed    # regenera el seed y lo aplica en Supabase (sin puntajes)
 ```
 
 Antes de dar una tarea por terminada: correr `lint`, `typecheck` y `build` sin errores.
@@ -192,7 +193,7 @@ types/
 ### Secuencia del reveal (vista en vivo)
 1. **Presentación** (`presenting`): entra el logo y el nombre del torneo; después aparecen los datos (organizador, desde cuándo se juega, últimos campeones, máximo ganador).
 2. **Suspenso** (`revealing`): contador o barra que sube [definir efecto, 2–3 s].
-3. **Puntaje** (`revealed`): el número aparece en grande con un color según el rango (p. ej. 90–100 dorado). [Definir rangos y colores]
+3. **Puntaje** (`revealed`): el número aparece en grande con un color según el rango (ver `lib/scoring/score-tier.ts` y los tokens `--score-*`).
 4. El torneo se agrega a la tabla de puntuados con animación de layout.
 - Efectos de sonido opcionales y desactivables. [Definir]
 - Respetar `prefers-reduced-motion` solo en las páginas públicas; en `/live` las animaciones son parte del show.
@@ -277,11 +278,8 @@ types/
 ## 12. Decisiones pendientes
 
 - [ ] Nombre de la app.
-- [ ] ¿Los torneos históricos (Copa Intercontinental 1960–2004, Recopa de Europa, Supercopa Sudamericana, Copa de la Liga de Francia, etc.) se puntúan y suman? Propuesta: sí.
 - [ ] Desde qué año se cargan campeones (¿todo el historial o desde una fecha?).
-- [ ] ¿El Derby de las Américas y la Copa Challenger (etapas de la Copa Intercontinental de la FIFA) son torneos aparte?
 - [ ] ¿Los Juegos Panamericanos (Sub-22) entran? Propuesta: no en v1.
-- [ ] Rangos de puntaje y colores del reveal.
 - [ ] Efecto de suspenso y sonidos del reveal.
 - [ ] ¿Se puntúa en un solo stream o en una serie de streams? (El modelo ya soporta varias sesiones.)
 
@@ -297,3 +295,10 @@ types/
 - Clubes: solo **primera división** + copas y supercopas nacionales oficiales.
 - Selecciones: desde **Sub-17** hasta mayores.
 - Campeones cargados **a mano desde el admin**.
+- Los torneos históricos se puntúan y **suman** al ranking.
+- El Derby de las Américas y la Copa Challenger son **etapas** de la Copa Intercontinental de la FIFA, no torneos aparte.
+- La Copa de Ferias se carga como torneo **histórico**.
+- Los campeonatos de liga históricos de Argentina (Metropolitano, Nacional, Superliga, etc.) se agrupan en **un solo torneo**: "Primera División: campeonatos históricos".
+- Rangos de puntaje: **Élite 90–100, Alto 75–89, Medio 50–74, Bajo 0–49** (`lib/scoring/score-tier.ts`).
+- Dirección visual: **A · Prime Time** (negro y oro, Anton + Inter). Tokens en `app/globals.css`.
+- Supabase en la nube. Códigos de país: **FIFA** de 3 letras (Inglaterra = ENG).
