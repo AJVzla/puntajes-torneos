@@ -228,6 +228,17 @@
 | Porto | POR |
 | Sporting de Lisboa | POR |
 | Braga | POR |
+| Académica | POR |
+| Beira-Mar | POR |
+| Belenenses | POR |
+| Boavista | POR |
+| Desportivo das Aves | POR |
+| Estrela da Amadora | POR |
+| Leixões | POR |
+| Moreirense | POR |
+| Torreense | POR |
+| Vitória de Guimarães | POR |
+| Vitória de Setúbal | POR |
 | Celtic | SCO |
 | Rangers | SCO |
 | Aberdeen | SCO |
