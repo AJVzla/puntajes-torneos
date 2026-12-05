@@ -26,6 +26,8 @@ export type PodiumStep = { rank: number; teams: TeamRef[]; titles: number };
 
 export type TournamentFacts = {
   tournamentId: number;
+  /** Contexto breve para mostrar debajo del nombre. */
+  description: string | null;
   frequency: string | null;
   since: number | null;
   until: number | null;
@@ -38,6 +40,7 @@ export type TournamentFacts = {
 
 type TournamentInfo = {
   id: number;
+  description?: string | null;
   frequency: string | null;
   firstYear: number | null;
   lastYear: number | null;
@@ -125,6 +128,7 @@ export function buildTournamentFacts(
   const oldest = seasons.at(-1);
   return {
     tournamentId: tournament.id,
+    description: tournament.description ?? null,
     frequency:
       tournament.frequency ?? inferFrequency(editions.map((e) => e.yearEnd)),
     since:
