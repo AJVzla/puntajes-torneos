@@ -14,6 +14,17 @@
 | Zaragoza | ESP |
 | Celta de Vigo | ESP |
 | Málaga | ESP |
+| Deportivo La Coruña | ESP |
+| Athletic Club | ESP |
+| Real Betis | ESP |
+| Real Sociedad | ESP |
+| Espanyol | ESP |
+| Real Unión | ESP |
+| Arenas Club | ESP |
+| Club Ciclista de San Sebastián | ESP |
+| Racing de Irún | ESP |
+| Mallorca | ESP |
+| Real Valladolid | ESP |
 | Milan | ITA |
 | Inter | ITA |
 | Juventus | ITA |
