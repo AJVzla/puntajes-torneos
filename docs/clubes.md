@@ -53,6 +53,45 @@
 | Newcastle United | ENG |
 | Crystal Palace | ENG |
 | Fulham | ENG |
+| Preston North End | ENG |
+| Sunderland | ENG |
+| Sheffield United | ENG |
+| Sheffield Wednesday | ENG |
+| Blackburn Rovers | ENG |
+| West Bromwich Albion | ENG |
+| Burnley | ENG |
+| Huddersfield Town | ENG |
+| Portsmouth | ENG |
+| Wolverhampton Wanderers | ENG |
+| Derby County | ENG |
+| Leicester City | ENG |
+| Wanderers | ENG |
+| Oxford University | ENG |
+| Royal Engineers | ENG |
+| Old Etonians | ENG |
+| Clapham Rovers | ENG |
+| Old Carthusians | ENG |
+| Blackburn Olympic | ENG |
+| Notts County | ENG |
+| Bury | ENG |
+| Bradford City | ENG |
+| Barnsley | ENG |
+| Bolton Wanderers | ENG |
+| Charlton Athletic | ENG |
+| Blackpool | ENG |
+| Southampton | ENG |
+| Coventry City | ENG |
+| Wimbledon | ENG |
+| Wigan Athletic | ENG |
+| Norwich City | ENG |
+| Birmingham City | ENG |
+| Queens Park Rangers | ENG |
+| Swindon Town | ENG |
+| Stoke City | ENG |
+| Oxford United | ENG |
+| Luton Town | ENG |
+| Middlesbrough | ENG |
+| Brighton & Hove Albion | ENG |
 | Bayern Múnich | GER |
 | Hamburgo | GER |
 | Borussia Dortmund | GER |
@@ -147,3 +186,5 @@
 | Club América | MEX |
 | Pumas UNAM | MEX |
 | D.C. United | USA |
+| Cardiff City | WAL |
+| Swansea City | WAL |
