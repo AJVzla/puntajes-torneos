@@ -63,12 +63,31 @@ function readRows(): Row[] {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Pausa entre clubes. Wikipedia corta con 429 si se le pide muy rápido. */
+const DELAY_MS = 1000;
+const MAX_RETRIES = 6;
+
+/**
+ * fetch con reintentos ante 429/503: respeta Retry-After si viene, si no espera
+ * 2, 4, 8, 16... segundos (tope 60).
+ */
+async function fetchWithRetry(url: URL | string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { headers: HEADERS });
+    if ((res.status !== 429 && res.status !== 503) || attempt >= MAX_RETRIES) return res;
+    const retryAfter = Number(res.headers.get("retry-after"));
+    const wait = Math.min(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 2 ** (attempt + 1), 60);
+    console.log(`           (Wikipedia pide esperar: reintento en ${wait} s)`);
+    await sleep(wait * 1000);
+  }
+}
+
 async function api(lang: string, params: Record<string, string>): Promise<unknown> {
   const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   for (const [key, value] of Object.entries({ format: "json", formatversion: "2", ...params })) {
     url.searchParams.set(key, value);
   }
-  const res = await fetch(url, { headers: HEADERS });
+  const res = await fetchWithRetry(url);
   if (!res.ok) throw new Error(`Wikipedia respondió ${res.status}`);
   return res.json();
 }
@@ -116,7 +135,7 @@ async function download(row: Row, force: boolean): Promise<Result> {
   }
   if (!page?.thumbnail) return { ...row, status: "sin imagen", page: page?.title };
 
-  const res = await fetch(page.thumbnail.source, { headers: HEADERS });
+  const res = await fetchWithRetry(page.thumbnail.source);
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || !type.includes("png")) {
     return { ...row, status: "error", page: page.title, detail: `${res.status} ${type}` };
@@ -172,7 +191,7 @@ for (const row of rows) {
     results.push({ ...row, status: "error", detail: error instanceof Error ? error.message : String(error) });
     console.log(`error      ${row.slug}: ${results.at(-1)?.detail}`);
   }
-  await sleep(250);
+  if (results.at(-1)?.status !== "ya estaba") await sleep(DELAY_MS);
 }
 
 writeFileSync(path("crests-revision.html"), reviewHtml(results));
