@@ -4,12 +4,18 @@ import { cn } from "@/lib/utils";
 
 const SKIP_WORDS = new Set(["de", "del", "la", "el", "fc", "cf", "ac", "sc", "club"]);
 
-/** "Boca Juniors" -> "BJ" · "Real Madrid" -> "RM" · "Ajax" -> "AJ" */
+/** "Boca Juniors" -> "BJ" · "Paris Saint-Germain" -> "PSG" · "Schalke 04" -> "SC" · "Ajax" -> "AJ" */
 export function teamInitials(name: string): string {
-  const words = name.split(/\s+/).filter((w) => w && !SKIP_WORDS.has(w.toLowerCase()));
-  const base = words.length > 0 ? words : name.split(/\s+/);
+  const tokens = name.split(/[\s-]+/).filter((w) => /^\p{L}/u.test(w));
+  const words = tokens.filter((w) => !SKIP_WORDS.has(w.toLowerCase()));
+  const base = words.length > 0 ? words : tokens;
+  if (base.length === 0) return name.slice(0, 2).toUpperCase();
   if (base.length === 1) return base[0].slice(0, 2).toUpperCase();
-  return (base[0][0] + base[1][0]).toUpperCase();
+  return base
+    .slice(0, 3)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
 }
 
 function Flag({ code, className }: { code: string; className?: string }) {
