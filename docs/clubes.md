@@ -148,6 +148,32 @@
 | Troyes | FRA |
 | Lille | FRA |
 | Lens | FRA |
+| CA Paris | FRA |
+| CASG Paris | FRA |
+| Cannes | FRA |
+| Club Français | FRA |
+| Excelsior Roubaix | FRA |
+| Gueugnon | FRA |
+| Le Havre | FRA |
+| Lorient | FRA |
+| Metz | FRA |
+| Mónaco | FRA |
+| Nancy | FRA |
+| Nancy-Lorraine | FRA |
+| Nantes | FRA |
+| Niza | FRA |
+| Olympique de Pantin | FRA |
+| Racing de París | FRA |
+| Red Star | FRA |
+| Reims | FRA |
+| Rennes | FRA |
+| Roubaix-Tourcoing | FRA |
+| Saint-Étienne | FRA |
+| Sedan | FRA |
+| Sochaux | FRA |
+| Sète | FRA |
+| Toulouse | FRA |
+| Toulouse FC (1937) | FRA |
 | Ajax | NED |
 | Feyenoord | NED |
 | PSV | NED |
