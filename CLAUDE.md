@@ -112,7 +112,7 @@ pnpm build      # build de producción
 pnpm lint       # ESLint
 pnpm typecheck  # tsc --noEmit
 pnpm test       # tests
-pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md + docs/descripciones.md + docs/orden.md) y 03_campeones.sql (docs/paises.md + docs/campeones/)
+pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md + docs/descripciones.md + docs/orden.md) 03_campeones.sql (docs/paises.md + docs/campeones/) y 04_jugadores.sql (data/jugadores/*.csv)
 pnpm db:seed    # regenera los seeds, aplica migraciones y corre los seeds en Supabase con `db query` (sin puntajes)
 ```
 
@@ -305,3 +305,4 @@ types/
 - Supabase en la nube. Códigos de país: **FIFA** de 3 letras (Inglaterra = ENG).
 - **El stream quedó en pausa** (2026-12-06): `/live` no se construye por ahora. En el panel, el puntaje se **guarda y publica en un paso** (`publishScore`) y pasa al siguiente de la cola; el código del reveal sigue en `lib/stream/` por si se retoma.
 - Ficha de equipo (`/equipo/[slug]`) y buscador (`/equipos` y la home). Una selección muestra y suma también sus juveniles. Un título compartido suma el puntaje completo. El resumen del buscador sale de la vista `team_summary`; el desglose de la ficha, de `lib/scoring/palmares.ts`.
+- **Jugadores** (2026-12-06): tablas `player` y `edition_player`, vista `player_summary`. Un jugador suma el puntaje de cada título en el que integró el plantel campeón: en selecciones, la lista oficial; en clubes, **el plantel completo** de la temporada. Los planteles salen de `data/jugadores/*.csv` (con fuente; ver su README). Mundial 1930–2022 desde la Fjelstul World Cup Database (CC-BY-SA 4.0, atribución en la app). Buscador `/jugadores` (busca en la base) y ficha `/jugador/[slug]`.

@@ -1,6 +1,7 @@
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
 import { TeamDirectory } from "@/components/equipos/team-directory";
+import { SearchTabs } from "@/components/shared/search-tabs";
 
 export default function Home() {
   return (
@@ -18,8 +19,9 @@ export default function Home() {
         </div>
         <h1 className="font-display text-5xl leading-none uppercase md:text-7xl">¿Cuánto vale tu equipo?</h1>
         <p className="text-muted">
-          Buscá un club o una selección y mirá todo lo que ganó y cuántos puntos suma.
+          Buscá un club, una selección o un jugador y mirá todo lo que ganó y cuántos puntos suma.
         </p>
+        <SearchTabs active="/equipos" />
       </header>
       <TeamDirectory />
     </main>

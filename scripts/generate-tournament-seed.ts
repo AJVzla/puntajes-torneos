@@ -2,6 +2,7 @@
  * Genera los seeds a partir de los .md de docs/:
  * - supabase/seed/02_torneos.sql desde docs/torneos.md (+ docs/descripciones.md y docs/orden.md)
  * - supabase/seed/03_campeones.sql desde docs/paises.md, docs/clubes.md, docs/campeones/*.md y public/crests/
+ * - supabase/seed/04_jugadores.sql desde data/jugadores/*.csv
  * Uso: pnpm db:seed:generate
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,9 +13,11 @@ import {
   parseChampionsMarkdown,
   parseClubsMarkdown,
   parseCountriesMarkdown,
+  resolveChampionTeam,
 } from "../lib/seed/champions.ts";
 import { applyDescriptions, parseDescriptionsMarkdown } from "../lib/seed/descriptions.ts";
 import { applyOrder, parseOrderMarkdown } from "../lib/seed/order.ts";
+import { buildPlayersData, buildPlayersSeedSql, parsePlayersCsv } from "../lib/seed/players.ts";
 import { buildTournamentSeedSql, parseTournamentsMarkdown } from "../lib/seed/tournaments.ts";
 
 const root = new URL("../", import.meta.url);
@@ -45,4 +48,26 @@ writeFileSync(path("supabase/seed/03_campeones.sql"), buildChampionsSeedSql(coun
 console.log(
   `${countries.length} países, ${data.teams.length} equipos y ${data.editions.length} ediciones ` +
     `(${data.tournamentSlugs.length} torneos) y ${crestSlugs.length} escudos escritos en supabase/seed/03_campeones.sql`,
+);
+
+const countryByName = new Map(countries.map((c) => [c.name, c]));
+const clubByName = new Map(clubs.map((c) => [c.name, c]));
+const tournamentBySlug = new Map(tournaments.map((t) => [t.slug, t]));
+const playerRows = readdirSync(path("data/jugadores/"))
+  .filter((file) => file.endsWith(".csv"))
+  .sort()
+  .flatMap((file) => parsePlayersCsv(readFileSync(path(`data/jugadores/${file}`), "utf8"), file));
+const players = buildPlayersData(playerRows, {
+  countries,
+  editions: data.editions,
+  teamSlug: (slug, name) => {
+    const tournament = tournamentBySlug.get(slug);
+    if (!tournament) throw new Error(`Torneo desconocido en data/jugadores: ${slug}`);
+    return resolveChampionTeam(name, tournament, countryByName, clubByName).slug;
+  },
+});
+writeFileSync(path("supabase/seed/04_jugadores.sql"), buildPlayersSeedSql(players));
+console.log(
+  `${players.players.length} jugadores y ${players.entries.length} títulos de jugador ` +
+    `(${players.tournamentSlugs.length} torneos) escritos en supabase/seed/04_jugadores.sql`,
 );

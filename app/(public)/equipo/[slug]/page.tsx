@@ -51,7 +51,12 @@ async function TeamProfileView({ params }: { params: PageProps<"/equipo/[slug]">
         </p>
       ) : (
         profile.sections.map((section) => (
-          <PalmaresSection key={section.category} section={section} showLabel={profile.sections.length > 1} />
+          <PalmaresSection
+            key={section.category}
+            label={section.label}
+            palmares={section.palmares}
+            showLabel={profile.sections.length > 1}
+          />
         ))
       )}
     </>

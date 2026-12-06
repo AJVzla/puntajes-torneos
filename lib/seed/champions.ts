@@ -143,6 +143,23 @@ export function clubTeam(club: ClubSeed): TeamSeed {
   };
 }
 
+/** Equipo de un campeón según el tipo de torneo: selección (por país y categoría) o club. */
+export function resolveChampionTeam(
+  champion: string,
+  tournament: TournamentSeed,
+  countryByName: Map<string, CountrySeed>,
+  clubByName: Map<string, ClubSeed>,
+): TeamSeed {
+  if (tournament.team_type === "national") {
+    const country = countryByName.get(champion);
+    if (!country) throw new Error(`País desconocido en ${tournament.slug}: "${champion}" (agregalo a docs/paises.md)`);
+    return nationalTeam(country, tournament.category);
+  }
+  const club = clubByName.get(champion);
+  if (!club) throw new Error(`Club desconocido en ${tournament.slug}: "${champion}" (agregalo a docs/clubes.md)`);
+  return clubTeam(club);
+}
+
 export function buildChampionsData(
   countries: CountrySeed[],
   clubs: ClubSeed[],
@@ -156,16 +173,8 @@ export function buildChampionsData(
   const editions: EditionSeed[] = [];
   const done = new Set<string>();
 
-  function resolveTeam(champion: string, tournament: TournamentSeed, slug: string): TeamSeed {
-    if (tournament.team_type === "national") {
-      const country = countryByName.get(champion);
-      if (!country) throw new Error(`País desconocido en ${slug}: "${champion}" (agregalo a docs/paises.md)`);
-      return nationalTeam(country, tournament.category);
-    }
-    const club = clubByName.get(champion);
-    if (!club) throw new Error(`Club desconocido en ${slug}: "${champion}" (agregalo a docs/clubes.md)`);
-    return clubTeam(club);
-  }
+  const resolveTeam = (champion: string, tournament: TournamentSeed) =>
+    resolveChampionTeam(champion, tournament, countryByName, clubByName);
 
   for (const { slug, rows } of champions) {
     const tournament = tournamentBySlug.get(slug);
@@ -178,7 +187,7 @@ export function buildChampionsData(
 
     const seen = new Set<string>();
     for (const row of rows) {
-      const team = resolveTeam(row.champion, tournament, slug);
+      const team = resolveTeam(row.champion, tournament);
       const key = `${row.season}|${team.slug}`;
       if (seen.has(key)) throw new Error(`Fila repetida en ${slug}: ${row.season} ${row.champion}`);
       seen.add(key);

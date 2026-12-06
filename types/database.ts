@@ -79,6 +79,23 @@ type EditionRow = {
   created_at: string;
   updated_at: string;
 };
+type PlayerRow = {
+  id: number;
+  slug: string;
+  name: string;
+  search: string;
+  wikipedia: string | null;
+  country_id: number | null;
+  birth_date: string | null;
+  created_at: string;
+  updated_at: string;
+};
+type EditionPlayerRow = {
+  edition_id: number;
+  player_id: number;
+  source: string;
+  created_at: string;
+};
 type StreamSessionRow = {
   id: number;
   title: string;
@@ -161,6 +178,11 @@ export type Database = {
           "id"
         >
       >;
+      player: Table<
+        PlayerRow,
+        Insert<PlayerRow, "search" | "wikipedia" | "country_id" | "birth_date" | "created_at" | "updated_at", "id">
+      >;
+      edition_player: Table<EditionPlayerRow, Insert<EditionPlayerRow, "created_at">>;
       stream_session: Table<
         StreamSessionRow,
         Insert<StreamSessionRow, "platform_note" | "started_at" | "ended_at", "id">
@@ -184,6 +206,19 @@ export type Database = {
       };
       team_summary: {
         Row: { team_id: number; titles: number; scored_titles: number; points: number };
+        Relationships: [];
+      };
+      player_summary: {
+        Row: {
+          player_id: number;
+          slug: string;
+          name: string;
+          search: string;
+          country_code: string | null;
+          titles: number;
+          scored_titles: number;
+          points: number;
+        };
         Relationships: [];
       };
       ranking_entries: {
