@@ -1168,7 +1168,7 @@ from (values
   ('copa-intercontinental', '2000', 2000, 'boca-juniors', false, null),
   ('copa-intercontinental', '2001', 2001, 'bayern-munich', false, null),
   ('copa-intercontinental', '2002', 2002, 'real-madrid', false, null),
-  ('copa-intercontinental', '2003', 2003, 'milan', false, null),
+  ('copa-intercontinental', '2003', 2003, 'boca-juniors', false, null),
   ('copa-intercontinental', '2004', 2004, 'porto', false, null),
   ('uefa-champions-league', '1955-56', 1956, 'real-madrid', false, null),
   ('uefa-champions-league', '1956-57', 1957, 'real-madrid', false, null),
