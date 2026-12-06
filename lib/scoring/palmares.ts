@@ -13,9 +13,11 @@ export type TitleInput = {
   shared: boolean;
   /** Puntaje publicado del torneo, o null si todavía no se puntuó. */
   points: number | null;
+  /** Con qué equipo lo ganó (fichas de jugador). */
+  team?: string;
 };
 
-export type TitleSeason = { season: string; yearEnd: number; shared: boolean };
+export type TitleSeason = { season: string; yearEnd: number; shared: boolean; team?: string };
 
 export type PalmaresLine = {
   tournamentId: number;
@@ -51,7 +53,7 @@ export function buildPalmares(titles: TitleInput[]): Palmares {
       subtotal: 0,
     };
     line.titles += 1;
-    line.seasons.push({ season: t.season, yearEnd: t.yearEnd, shared: t.shared });
+    line.seasons.push({ season: t.season, yearEnd: t.yearEnd, shared: t.shared, ...(t.team ? { team: t.team } : {}) });
     line.subtotal = line.points === null ? 0 : line.points * line.titles;
     byTournament.set(t.tournamentId, line);
   }
