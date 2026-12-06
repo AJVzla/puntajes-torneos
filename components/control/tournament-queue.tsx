@@ -33,7 +33,7 @@ export function TournamentQueue({ queue, currentId, filters, countries, disabled
       </div>
       <QueueFiltersBar filters={filters} countries={countries} onChange={onFiltersChange} />
       {queue.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">No quedan torneos sin revelar con estos filtros.</p>
+        <p className="py-10 text-center text-sm text-muted">No quedan torneos sin publicar con estos filtros.</p>
       ) : (
         <ol className="-mx-1 flex max-h-[60vh] flex-col gap-1 overflow-y-auto px-1 lg:max-h-[calc(100vh-320px)]">
           {queue.map((t) => (

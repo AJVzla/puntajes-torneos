@@ -182,6 +182,10 @@ export type Database = {
         Row: Omit<TournamentRow, "created_at" | "updated_at"> & { points: number | null };
         Relationships: [];
       };
+      team_summary: {
+        Row: { team_id: number; titles: number; scored_titles: number; points: number };
+        Relationships: [];
+      };
       ranking_entries: {
         Row: {
           edition_id: number;

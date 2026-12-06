@@ -18,12 +18,12 @@ export function RevealedList({ revealed, busy, onUndo, onCorrect }: Props) {
   const [editing, setEditing] = useState<{ id: number; value: string } | null>(null);
 
   return (
-    <section aria-label="Torneos revelados" className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+    <section aria-label="Torneos publicados" className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <h2 className="font-display text-2xl uppercase">
-        Revelados <span className="text-muted tabular-nums">· {revealed.length}</span>
+        Publicados <span className="text-muted tabular-nums">· {revealed.length}</span>
       </h2>
       {revealed.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted">Todavía no revelaste ningún puntaje.</p>
+        <p className="py-6 text-center text-sm text-muted">Todavía no publicaste ningún puntaje.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
           {revealed.map((t) => (
@@ -70,7 +70,7 @@ export function RevealedList({ revealed, busy, onUndo, onCorrect }: Props) {
                   >
                     <Pencil />
                   </Button>
-                  <Button size="icon" variant="ghost" aria-label={`Deshacer reveal de ${t.name}`} disabled={busy} onClick={() => onUndo(t.id)}>
+                  <Button size="icon" variant="ghost" aria-label={`Despublicar ${t.name}`} disabled={busy} onClick={() => onUndo(t.id)}>
                     <Undo2 />
                   </Button>
                 </span>

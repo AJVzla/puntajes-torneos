@@ -1,16 +1,27 @@
+import { Settings2 } from "lucide-react";
+import Link from "next/link";
+import { TeamDirectory } from "@/components/equipos/team-directory";
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">
-        En construcción
-      </p>
-      <h1 className="font-display text-6xl uppercase leading-none md:text-8xl">
-        Ranking de palmarés
-      </h1>
-      <p className="max-w-md text-lg text-muted">
-        Los torneos se puntúan en vivo. El ranking de clubes y selecciones
-        aparece acá a medida que se revelan los puntajes.
-      </p>
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 md:px-6 md:py-12">
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">Ranking de palmarés</p>
+          <Link
+            href="/admin/control"
+            className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <Settings2 className="size-4" aria-hidden />
+            Panel
+          </Link>
+        </div>
+        <h1 className="font-display text-5xl leading-none uppercase md:text-7xl">¿Cuánto vale tu equipo?</h1>
+        <p className="text-muted">
+          Buscá un club o una selección y mirá todo lo que ganó y cuántos puntos suma.
+        </p>
+      </header>
+      <TeamDirectory />
     </main>
   );
 }

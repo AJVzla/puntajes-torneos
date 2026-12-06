@@ -303,3 +303,5 @@ types/
 - Rangos de puntaje: **Élite 90–100, Alto 75–89, Medio 50–74, Bajo 0–49** (`lib/scoring/score-tier.ts`).
 - Dirección visual: **A · Prime Time** (negro y oro, Anton + Inter). Tokens en `app/globals.css`.
 - Supabase en la nube. Códigos de país: **FIFA** de 3 letras (Inglaterra = ENG).
+- **El stream quedó en pausa** (2026-12-06): `/live` no se construye por ahora. En el panel, el puntaje se **guarda y publica en un paso** (`publishScore`) y pasa al siguiente de la cola; el código del reveal sigue en `lib/stream/` por si se retoma.
+- Ficha de equipo (`/equipo/[slug]`) y buscador (`/equipos` y la home). Una selección muestra y suma también sus juveniles. Un título compartido suma el puntaje completo. El resumen del buscador sale de la vista `team_summary`; el desglose de la ficha, de `lib/scoring/palmares.ts`.
