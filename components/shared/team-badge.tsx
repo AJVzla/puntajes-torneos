@@ -18,7 +18,7 @@ export function teamInitials(name: string): string {
     .toUpperCase();
 }
 
-function Flag({ code, className }: { code: string; className?: string }) {
+export function Flag({ code, className }: { code: string; className?: string }) {
   return (
     <Image
       src={`/flags/${code.toLowerCase()}.svg`}

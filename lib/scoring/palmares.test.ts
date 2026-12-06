@@ -41,6 +41,12 @@ describe("buildPalmares", () => {
     expect(p.lines[0].seasons.map((s) => s.yearEnd)).toEqual([2010, 2001, 1995]);
   });
 
+  it("guarda con qué equipo se ganó cada temporada (fichas de jugador)", () => {
+    const p = buildPalmares([{ ...title(1, "2009", 98), team: "Barcelona" }, { ...title(1, "2015", 98), team: "Barcelona" }]);
+    expect(p.lines[0].seasons.map((s) => s.team)).toEqual(["Barcelona", "Barcelona"]);
+    expect(p.total).toBe(196);
+  });
+
   it("sin títulos da cero", () => {
     expect(buildPalmares([])).toEqual({ total: 0, titles: 0, scoredTitles: 0, lines: [] });
   });
