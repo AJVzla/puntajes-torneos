@@ -109,9 +109,101 @@ describe("extractNationalSquad", () => {
   });
 });
 
+const TABLE_PAGE = `
+==Squad==
+{| class="wikitable"
+! N !! Pos. !! Nat. !! Name !! Age
+|-
+| 1 || GK || {{flagicon|CRC}} || [[Keylor Navas]] || 30
+|-
+| 4 || [[Defender (association football)|DF]] || {{flagicon|ESP}} || [[Sergio Ramos]] ([[Captain (association football)|captain]]) || 31
+|-
+| 20 || FW || {{flagicon|ESP}} || {{sortname|Marco|Asensio}} || 21
+|}
+==Transfers==
+{| class="wikitable"
+|-
+| {{flagicon|FRA}} || [[Fichado Afuera]] || [[Lyon]]
+|}
+==Statistics==
+{| class="wikitable"
+|-
+| MF || {{flagicon|ENG}} || [[Solo Estadística]] || 3
+|}
+`;
+
+const STATS_PAGE = `
+==Player statistics==
+{| class="wikitable"
+! No. !! Pos !! Nat !! Player !! Apps
+|-
+| || MF || {{flagicon|ENG}} || [[Ian Callaghan]] || 48
+|-
+|| GK
+| {{flagicon|ENG}}
+| [[Ray Clemence]]
+| 62
+|}
+`;
+
+const ES_PAGE = `
+== Plantilla ==
+{{Equipo inicio}}
+{{Jugador de fútbol|nombre=[[Franco Armani]]|pos=POR|nac=ARG|número=1}}
+{{Equipo fin}}
+=== Cedidos ===
+{{Jugador de fútbol|nombre=[[Prestado Dos]]|pos=DEL|nac=ARG}}
+`;
+
+const PT_TABLE = `
+== Elenco ==
+{| class="wikitable"
+|-
+| 1 || GOL || {{Bandeira|BRA}} [[Diego Alves]]
+|-
+| 9 || ATA || {{flagicon|BRA}} [[Gabriel Barbosa|Gabigol]]
+|}
+`;
+
+describe("extractTablePlayers / extractClubSquad con tablas", () => {
+  it("lee la tabla del plantel y no la de transferencias ni estadísticas", () => {
+    const squad = extractClubSquad(TABLE_PAGE);
+    expect(squad.from).toBe("tabla del plantel");
+    expect(squad.players).toEqual([
+      { name: "Keylor Navas", link: "Keylor Navas", birth: null, nat: "CRC" },
+      { name: "Sergio Ramos", link: "Sergio Ramos", birth: null, nat: "ESP" },
+      { name: "Marco Asensio", link: "Marco Asensio", birth: null, nat: "ESP" },
+    ]);
+  });
+
+  it("si no hay plantel, usa la tabla de estadísticas", () => {
+    const squad = extractClubSquad(STATS_PAGE);
+    expect(squad.from).toBe("tabla de estadísticas");
+    expect(squad.players.map((p) => p.name)).toEqual(["Ian Callaghan", "Ray Clemence"]);
+  });
+
+  it("entiende plantillas y secciones en español", () => {
+    const squad = extractClubSquad(ES_PAGE);
+    expect(squad.from).toBe("plantilla");
+    expect(squad.players).toEqual([{ name: "Franco Armani", link: "Franco Armani", birth: null, nat: "ARG" }]);
+  });
+
+  it("entiende tablas en portugués", () => {
+    expect(extractClubSquad(PT_TABLE).players.map((p) => [p.name, p.nat])).toEqual([
+      ["Diego Alves", "BRA"],
+      ["Gabigol", "BRA"],
+    ]);
+  });
+
+  it("devuelve vacío si no hay nada", () => {
+    expect(extractClubSquad("== Historia ==\nTexto")).toEqual({ players: [], from: null });
+  });
+});
+
 describe("extractClubSquad", () => {
   it("deja afuera cedidos y transferencias", () => {
-    const squad = extractClubSquad(SEASON_PAGE);
+    const { players: squad, from } = extractClubSquad(SEASON_PAGE);
+    expect(from).toBe("plantilla");
     expect(squad.map((p) => p.name)).toEqual(["Thibaut Courtois", "Vinícius Júnior", "Juan Pérez"]);
     expect(squad[1]).toMatchObject({ nat: "BRA", link: "Vinícius Júnior" });
     expect(squad[2].link).toBeNull();
