@@ -1,0 +1,338 @@
+/**
+ * Lectura de planteles desde el wikitexto de Wikipedia en inglés. Funciones
+ * puras (sin I/O), cubiertas por tests; las usa scripts/download-squads.ts.
+ *
+ * - Selecciones: páginas "UEFA Euro 2024 squads", "1916 South American
+ *   Championship squads"... Se toma la sección del campeón y sus plantillas
+ *   {{nat fs g player}}.
+ * - Clubes: páginas de temporada ("2023–24 Real Madrid CF season"). Se toman
+ *   las plantillas {{Fs player}} fuera de las secciones de cedidos, juveniles,
+ *   reservas y transferencias.
+ */
+
+export type Template = { name: string; params: Record<string, string>; positional: string[] };
+
+export type SquadPlayer = {
+  /** Nombre como figura en la página (texto del link o texto plano). */
+  name: string;
+  /** Artículo enlazado, si el jugador tiene uno. */
+  link: string | null;
+  /** AAAA-MM-DD, si la página la trae. */
+  birth: string | null;
+  /** Código de 3 letras del parámetro nat, si lo trae. */
+  nat: string | null;
+};
+
+/** Índice justo después del "}}" o "]]" que cierra lo que abre en `start`. */
+function closing(text: string, start: number, open: string, close: string): number {
+  let depth = 0;
+  for (let i = start; i < text.length; ) {
+    if (text.startsWith("{{", i) || text.startsWith("[[", i)) {
+      depth++;
+      i += 2;
+    } else if (text.startsWith("}}", i) || text.startsWith("]]", i)) {
+      depth--;
+      i += 2;
+      if (depth === 0) return i;
+    } else i++;
+  }
+  throw new Error(`${open}…${close} sin cerrar`);
+}
+
+/** Separa por "|" sin cortar dentro de plantillas o links anidados. */
+function splitPipes(inner: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < inner.length; i++) {
+    const two = inner.slice(i, i + 2);
+    if (two === "{{" || two === "[[") {
+      depth++;
+      current += two;
+      i++;
+    } else if (two === "}}" || two === "]]") {
+      depth--;
+      current += two;
+      i++;
+    } else if (inner[i] === "|" && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else current += inner[i];
+  }
+  parts.push(current);
+  return parts;
+}
+
+export function normalizeTemplateName(name: string): string {
+  return name.replace(/_/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function parseTemplate(inner: string): Template {
+  const [rawName, ...rest] = splitPipes(inner);
+  const params: Record<string, string> = {};
+  const positional: string[] = [];
+  for (const part of rest) {
+    const eq = part.indexOf("=");
+    const key = eq > 0 ? part.slice(0, eq).trim() : "";
+    // "name=[[A|B]]" es nombrado; "[[A=B]]" no (el "=" está adentro de un link).
+    if (key && /^[\w\s-]+$/.test(key)) params[key.toLowerCase()] = part.slice(eq + 1).trim();
+    else positional.push(part.trim());
+  }
+  return { name: normalizeTemplateName(rawName), params, positional };
+}
+
+/** Plantillas de primer nivel del texto, con su posición. */
+export function findTemplates(text: string): Array<Template & { start: number }> {
+  const found: Array<Template & { start: number }> = [];
+  for (let i = 0; i < text.length; ) {
+    if (text.startsWith("{{", i)) {
+      let end: number;
+      try {
+        end = closing(text, i, "{{", "}}");
+      } catch {
+        break;
+      }
+      found.push({ ...parseTemplate(text.slice(i + 2, end - 2)), start: i });
+      i = end;
+    } else i++;
+  }
+  return found;
+}
+
+/** Saca comentarios y referencias, que pueden traer plantillas y "|" sueltos. */
+export function stripNoise(wikitext: string): string {
+  return wikitext
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<ref[^>/]*\/>/gi, "")
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, "");
+}
+
+/** "[[A|B]] y {{x}} <small>c</small>" -> "B y c" */
+export function plainText(value: string): string {
+  return value
+    .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
+    .replace(/\{\{[^{}]*\}\}/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/'{2,}/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export type Section = { level: number; title: string; path: string[]; start: number; end: number };
+
+/** Secciones del wikitexto: título limpio, títulos de las secciones que la contienen y rango. */
+export function sections(wikitext: string): Section[] {
+  const heads = [...wikitext.matchAll(/^(={2,6})\s*(.+?)\s*\1\s*$/gm)].map((m) => ({
+    level: m[1].length,
+    title: plainText(m[2]),
+    start: m.index ?? 0,
+  }));
+  const stack: Array<{ level: number; title: string }> = [];
+  return heads.map((h, i) => {
+    while (stack.length && stack[stack.length - 1].level >= h.level) stack.pop();
+    stack.push(h);
+    const next = heads.slice(i + 1).find((o) => o.level <= h.level);
+    return { ...h, path: stack.map((s) => s.title), end: next ? next.start : wikitext.length };
+  });
+}
+
+const PLAYER_TEMPLATE = /^(nat )?(fs|football squad)2? (g )?player$/;
+
+export function isPlayerTemplate(name: string): boolean {
+  return PLAYER_TEMPLATE.test(normalizeTemplateName(name));
+}
+
+/** "(footballer, born 1990)" fuera: "Marcelo (footballer, born 1988)" -> "Marcelo" */
+export function displayNameFromTitle(title: string): string {
+  return title.replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
+/** Valor del parámetro name= de una plantilla de jugador. */
+export function parseNameField(value: string): { name: string; link: string | null } {
+  const link = value.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/);
+  if (link && !/^(file|image|category):/i.test(link[1].trim())) {
+    const target = link[1].split("#")[0].replace(/_/g, " ").trim();
+    const display = plainText(link[2] ?? link[1]);
+    return { name: display || displayNameFromTitle(target), link: target ? target[0].toUpperCase() + target.slice(1) : null };
+  }
+  const sortname = findTemplates(value).find((t) => t.name === "sortname" || t.name === "sort name");
+  if (sortname) {
+    const [first = "", last = "", target = ""] = sortname.positional.map(plainText);
+    const name = `${first} ${last}`.trim();
+    if (sortname.params.nolink) return { name, link: null };
+    const dab = sortname.params.dab ? ` (${sortname.params.dab})` : "";
+    return { name, link: target || `${name}${dab}` };
+  }
+  const name = plainText(value)
+    .replace(/\((captain|c|vice-captain|vc)\)$/i, "")
+    .trim();
+  return { name, link: null };
+}
+
+const pad = (n: string) => n.padStart(2, "0");
+
+/** {{birth date and age2|2024|6|14|1997|6|11}} o {{birth date and age|1997|6|11}} -> "1997-06-11" */
+export function parseBirthDate(value: string): string | null {
+  for (const t of findTemplates(value)) {
+    let parts: string[] | null = null;
+    if (t.name === "birth date and age2") parts = t.positional.slice(3, 6);
+    else if (/^(birth date and age|birth date|bda|dob)$/.test(t.name)) parts = t.positional.slice(0, 3);
+    if (!parts || parts.length < 3) continue;
+    const [y, m, d] = parts.map((p) => p.trim());
+    if (/^\d{4}$/.test(y) && /^\d{1,2}$/.test(m) && /^\d{1,2}$/.test(d)) return `${y}-${pad(m)}-${pad(d)}`;
+  }
+  return null;
+}
+
+function toPlayer(t: Template): SquadPlayer | null {
+  const field = t.params.name ?? t.params.player;
+  if (!field) return null;
+  const { name, link } = parseNameField(field);
+  if (!name) return null;
+  const nat = (t.params.nat ?? "").trim().toUpperCase();
+  return { name, link, birth: parseBirthDate(t.params.age ?? ""), nat: /^[A-Z]{3}$/.test(nat) ? nat : null };
+}
+
+function dedupe(players: SquadPlayer[]): SquadPlayer[] {
+  const seen = new Set<string>();
+  return players.filter((p) => {
+    const key = p.link ?? `name:${p.name}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Plantel de una selección en una página de "squads": la primera sección
+ * cuyo título es uno de los nombres dados ("Spain", "West Germany"...).
+ */
+export function extractNationalSquad(wikitext: string, headingNames: string[]): SquadPlayer[] | null {
+  const text = stripNoise(wikitext);
+  const wanted = new Set(headingNames.map((n) => n.toLowerCase()));
+  const section = sections(text).find((s) =>
+    wanted.has(s.title.replace(/ national (association )?football team$/i, "").toLowerCase()),
+  );
+  if (!section) return null;
+  const players = findTemplates(text.slice(section.start, section.end))
+    .filter((t) => isPlayerTemplate(t.name))
+    .map(toPlayer)
+    .filter((p): p is SquadPlayer => p !== null);
+  return dedupe(players);
+}
+
+/** Secciones que no son el plantel de la temporada. */
+const NOT_SQUAD =
+  /\b(loans?|loaned|out|outgoing|departures?|left|transfers?|youth|academy|reserves?|b team|under-\d+|u-?\d{2}|juniors?|retired|trial)\b/i;
+
+/** Plantel de un club en una página de temporada. */
+export function extractClubSquad(wikitext: string): SquadPlayer[] {
+  const text = stripNoise(wikitext);
+  const secs = sections(text);
+  const players = findTemplates(text)
+    .filter((t) => isPlayerTemplate(t.name))
+    .filter((t) => {
+      const section = secs.filter((s) => s.start <= t.start && t.start < s.end).at(-1);
+      return !section || !section.path.some((title) => NOT_SQUAD.test(title));
+    })
+    .map(toPlayer)
+    .filter((p): p is SquadPlayer => p !== null);
+  return dedupe(players);
+}
+
+// ---------------------------------------------------------------------------
+// Qué página buscar para cada título
+
+/** Nombre del país en los títulos de sección de Wikipedia en inglés. */
+const ENGLISH_TEAM_NAMES: Record<string, string[]> = {
+  Alemania: ["Germany", "West Germany"],
+  Argentina: ["Argentina"],
+  Bolivia: ["Bolivia"],
+  Brasil: ["Brazil"],
+  Checoslovaquia: ["Czechoslovakia"],
+  Chile: ["Chile"],
+  Colombia: ["Colombia"],
+  Dinamarca: ["Denmark"],
+  España: ["Spain"],
+  Francia: ["France"],
+  Grecia: ["Greece"],
+  Inglaterra: ["England"],
+  Italia: ["Italy"],
+  Paraguay: ["Paraguay"],
+  "Países Bajos": ["Netherlands"],
+  Perú: ["Peru"],
+  Portugal: ["Portugal"],
+  URSS: ["Soviet Union", "USSR"],
+  Uruguay: ["Uruguay"],
+};
+
+export function englishTeamNames(country: string): string[] {
+  const names = ENGLISH_TEAM_NAMES[country];
+  if (!names) throw new Error(`Falta el nombre en inglés de ${country} en lib/seed/squads.ts`);
+  return names;
+}
+
+const yearOf = (season: string) => {
+  const year = season.match(/\d{4}/)?.[0];
+  if (!year) throw new Error(`Temporada sin año: ${season}`);
+  return Number(year);
+};
+
+/** Páginas candidatas (en orden) con el plantel de un título de selecciones. */
+export function nationalSquadPages(tournamentSlug: string, season: string): string[] {
+  const year = yearOf(season);
+  switch (tournamentSlug) {
+    case "copa-mundial-de-la-fifa":
+      return [`${year} FIFA World Cup squads`];
+    case "eurocopa":
+      return [`UEFA Euro ${year} squads`, `${year} European Nations' Cup squads`, `${year} UEFA European Championship squads`];
+    case "copa-america": {
+      if (year === 2016) return ["Copa América Centenario squads"];
+      const host = season.match(/\(([^)]+)\)/)?.[1];
+      if (host) {
+        const english = host === "Ecuador" ? "Ecuador" : "Argentina";
+        return [`${year} South American Championship (${english}) squads`, `${year} South American Championship squads`];
+      }
+      return [`${year} Copa América squads`, `${year} South American Championship squads`];
+    }
+    default:
+      throw new Error(`No sé dónde están los planteles de ${tournamentSlug}`);
+  }
+}
+
+/** "1955-56" -> "1955–56" · "1999-00" -> "1999–2000" · "1960" -> "1960" */
+export function wikipediaSeasonLabel(season: string): string {
+  const m = season.match(/^(\d{4})-(\d{2}|\d{4})$/);
+  if (!m) return season;
+  const start = Number(m[1]);
+  const end = m[2].length === 4 ? Number(m[2]) : Math.floor(start / 100) * 100 + Number(m[2]) + (Number(m[2]) < start % 100 ? 100 : 0);
+  return Math.floor(start / 100) === Math.floor(end / 100) ? `${start}–${String(end).slice(2)}` : `${start}–${end}`;
+}
+
+const europeanSeason = (startYear: number) => wikipediaSeasonLabel(`${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`);
+
+/**
+ * Temporada del club (como la nombra Wikipedia) en la que ganó el título.
+ * Los clubes europeos juegan temporadas de dos años; los sudamericanos, de un año.
+ * - Champions: la misma temporada.
+ * - Mundial de Clubes de 7 equipos (diciembre, o febrero del año siguiente):
+ *   los europeos, la temporada que arranca ese año.
+ * - Mundial de Clubes de 32 equipos (junio-julio): los europeos, la que termina ese año.
+ */
+export function clubSeasonLabel(tournamentSlug: string, season: string, european: boolean): string {
+  if (tournamentSlug === "uefa-champions-league") return wikipediaSeasonLabel(season);
+  const year = yearOf(season);
+  if (!european) return String(year);
+  if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos") return europeanSeason(year);
+  if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-32-equipos") return europeanSeason(year - 1);
+  throw new Error(`No sé qué temporada de club corresponde a ${tournamentSlug}`);
+}
+
+export const NATIONAL_SQUAD_TOURNAMENTS = ["copa-mundial-de-la-fifa", "eurocopa", "copa-america"] as const;
+export const CLUB_SQUAD_TOURNAMENTS = [
+  "uefa-champions-league",
+  "copa-libertadores",
+  "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos",
+  "copa-mundial-de-clubes-de-la-fifa-32-equipos",
+] as const;
