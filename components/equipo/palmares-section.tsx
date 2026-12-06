@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ScoreNumber } from "@/components/shared/score-number";
 import type { Palmares, TitleSeason } from "@/lib/scoring/palmares";
 
@@ -28,7 +29,12 @@ export function PalmaresSection({ label, palmares, showLabel }: Props) {
           >
             <div className="flex min-w-0 flex-col gap-1.5">
               <p className="font-semibold leading-tight">
-                {line.name}{" "}
+                <Link
+                  href={`/torneo/${line.slug}`}
+                  className="rounded-sm underline-offset-4 outline-none transition-colors duration-150 hover:text-accent hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {line.name}
+                </Link>{" "}
                 <span className="text-gold tabular-nums">×{line.titles}</span>
               </p>
               <Seasons seasons={line.seasons} />

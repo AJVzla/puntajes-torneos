@@ -34,6 +34,8 @@ export type TournamentFacts = {
   active: boolean;
   editionsCount: number;
   recent: ChampionSeason[];
+  /** Todas las temporadas con campeón, de la más nueva a la más vieja. */
+  champions: ChampionSeason[];
   /** Los 3 con más títulos (con empates puede haber más equipos). */
   topWinners: PodiumStep[];
 };
@@ -139,6 +141,7 @@ export function buildTournamentFacts(
     active: tournament.active,
     editionsCount: seasons.length,
     recent: seasons.slice(0, RECENT_COUNT),
+    champions: seasons,
     topWinners: topWinners(editions),
   };
 }

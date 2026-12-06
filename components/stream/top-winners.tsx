@@ -1,4 +1,5 @@
 import { TeamBadge } from "@/components/shared/team-badge";
+import { TeamLink } from "@/components/shared/team-link";
 import type { PodiumStep } from "@/lib/stream/facts";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +12,11 @@ const RANK_COLOR: Record<number, string> = {
   3: "text-bronze",
 };
 
-/** Podio de máximos ganadores: posición, equipos (empatados juntos) y cantidad de títulos. */
-export function TopWinners({ steps }: { steps: PodiumStep[] }) {
+/**
+ * Podio de máximos ganadores: posición, equipos (empatados juntos) y cantidad de títulos.
+ * Con `linked`, cada equipo lleva a su ficha (páginas públicas; en el panel no).
+ */
+export function TopWinners({ steps, linked = false }: { steps: PodiumStep[]; linked?: boolean }) {
   return (
     <section
       aria-label="Máximos ganadores"
@@ -40,17 +44,21 @@ export function TopWinners({ steps }: { steps: PodiumStep[] }) {
                   {step.rank}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
-                  {shown.map((team) => (
-                    <span
-                      key={team.slug}
-                      className="flex min-w-0 items-center gap-2"
-                    >
-                      <TeamBadge team={team} className="w-7" />
-                      <span className="truncate font-semibold">
-                        {team.name}
+                  {shown.map((team) =>
+                    linked ? (
+                      <TeamLink key={team.slug} team={team} />
+                    ) : (
+                      <span
+                        key={team.slug}
+                        className="flex min-w-0 items-center gap-2"
+                      >
+                        <TeamBadge team={team} className="w-7" />
+                        <span className="truncate font-semibold">
+                          {team.name}
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    ),
+                  )}
                   {hidden > 0 && (
                     <span className="self-center text-sm text-muted">
                       +{hidden} más
