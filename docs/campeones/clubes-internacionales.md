@@ -100,7 +100,7 @@
 | 2000 | Boca Juniors |  |
 | 2001 | Bayern Múnich |  |
 | 2002 | Real Madrid |  |
-| 2003 | Milan |  |
+| 2003 | Boca Juniors |  |
 | 2004 | Porto |  |
 
 ## UEFA Champions League
