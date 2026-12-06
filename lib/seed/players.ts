@@ -112,7 +112,10 @@ export function playerKey(row: Pick<PlayerCsvRow, "jugador" | "wikipedia" | "nac
 
 /**
  * Slugs legibles: el nombre ("lionel-messi"). Si dos jugadores distintos se
- * llaman igual, los dos llevan el año de nacimiento ("pedro-1987").
+ * llaman igual, llevan el año de nacimiento ("pedro-1987"); si también coincide
+ * el año, la fecha completa, y si no hay fecha, un número ("pedro-2").
+ * Mismo nombre y misma fecha completa con distinta clave casi seguro es la misma
+ * persona cargada con dos artículos de Wikipedia: eso es un error del CSV.
  */
 export function assignPlayerSlugs(players: Array<{ key: string; name: string; birth_date: string | null }>): Map<string, string> {
   const byName = new Map<string, typeof players>();
@@ -122,9 +125,31 @@ export function assignPlayerSlugs(players: Array<{ key: string; name: string; bi
   }
   const slugs = new Map<string, string>();
   for (const [base, group] of byName) {
+    if (group.length === 1) {
+      slugs.set(group[0].key, base);
+      continue;
+    }
+    const byBirth = new Map<string, string>();
+    for (const p of group) {
+      if (!p.birth_date) continue;
+      const other = byBirth.get(p.birth_date);
+      if (other) {
+        throw new Error(
+          `Parece el mismo jugador con dos artículos de Wikipedia: ${other} y ${p.key} (${p.name}, ${p.birth_date}). Unificá la columna wikipedia en data/jugadores/.`,
+        );
+      }
+      byBirth.set(p.birth_date, p.key);
+    }
+    const yearCount = new Map<string, number>();
     for (const p of group) {
       const year = p.birth_date?.slice(0, 4);
-      slugs.set(p.key, group.length > 1 && year ? `${base}-${year}` : base);
+      if (year) yearCount.set(year, (yearCount.get(year) ?? 0) + 1);
+    }
+    let n = 1;
+    for (const p of group) {
+      const year = p.birth_date?.slice(0, 4);
+      if (!year) slugs.set(p.key, n++ === 1 ? base : `${base}-${n - 1}`);
+      else slugs.set(p.key, (yearCount.get(year) ?? 0) > 1 ? `${base}-${p.birth_date}` : `${base}-${year}`);
     }
   }
   const taken = new Map<string, string>();

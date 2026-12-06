@@ -63,6 +63,25 @@ describe("assignPlayerSlugs", () => {
     ]);
     expect([...slugs.values()]).toEqual(["dida-1934", "dida-1973", "pele"]);
   });
+
+  it("con el mismo año usa la fecha completa, y sin fecha un número", () => {
+    const slugs = assignPlayerSlugs([
+      { key: "a", name: "Pedro", birth_date: "1987-07-28" },
+      { key: "b", name: "Pedro", birth_date: "1987-01-02" },
+      { key: "c", name: "Pedro", birth_date: null },
+      { key: "d", name: "Pedro", birth_date: null },
+    ]);
+    expect([...slugs.values()]).toEqual(["pedro-1987-07-28", "pedro-1987-01-02", "pedro", "pedro-2"]);
+  });
+
+  it("mismo nombre y misma fecha con dos artículos es un error del CSV", () => {
+    expect(() =>
+      assignPlayerSlugs([
+        { key: "wiki:Xavi", name: "Xavi", birth_date: "1980-01-25" },
+        { key: "wiki:Xavi (footballer, born 1980)", name: "Xavi", birth_date: "1980-01-25" },
+      ]),
+    ).toThrow(/mismo jugador con dos artículos/);
+  });
 });
 
 describe("buildPlayersData", () => {

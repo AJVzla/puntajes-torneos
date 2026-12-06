@@ -66,8 +66,8 @@ async function fetchWithRetry(url: URL): Promise<Response> {
   }
 }
 
-async function wiki<T>(params: Record<string, string>): Promise<T> {
-  const url = new URL("https://en.wikipedia.org/w/api.php");
+async function wiki<T>(params: Record<string, string>, lang = "en"): Promise<T> {
+  const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   for (const [key, value] of Object.entries({ format: "json", formatversion: "2", ...params })) {
     url.searchParams.set(key, value);
   }
@@ -76,29 +76,29 @@ async function wiki<T>(params: Record<string, string>): Promise<T> {
   return (await res.json()) as T;
 }
 
-type Page = { title: string; text: string };
+type Page = { title: string; text: string; lang: string };
 
-async function wikitext(title: string): Promise<Page | null> {
+async function wikitext(title: string, lang = "en"): Promise<Page | null> {
   const data = await wiki<{
     query?: { pages?: Array<{ title: string; missing?: boolean; revisions?: Array<{ slots: { main: { content: string } } }> }> };
-  }>({ action: "query", prop: "revisions", rvprop: "content", rvslots: "main", redirects: "1", titles: title });
+  }>({ action: "query", prop: "revisions", rvprop: "content", rvslots: "main", redirects: "1", titles: title }, lang);
   const page = data.query?.pages?.[0];
   const text = page?.revisions?.[0]?.slots.main.content;
-  return page && !page.missing && text ? { title: page.title, text } : null;
+  return page && !page.missing && text ? { title: page.title, text, lang } : null;
 }
 
-async function search(query: string): Promise<string[]> {
+async function search(query: string, lang = "en"): Promise<string[]> {
   const data = await wiki<{ query?: { search?: Array<{ title: string }> } }>({
     action: "query",
     list: "search",
     srsearch: query,
     srlimit: "10",
-  });
+  }, lang);
   return (data.query?.search ?? []).map((r) => r.title);
 }
 
 /** Título canónico (siguiendo redirecciones) y el ítem de Wikidata de cada artículo. */
-async function resolveTitles(titles: string[]): Promise<Map<string, { title: string; qid: string | null } | null>> {
+async function resolveTitles(titles: string[], lang = "en"): Promise<Map<string, { title: string; qid: string | null } | null>> {
   const result = new Map<string, { title: string; qid: string | null } | null>();
   const unique = [...new Set(titles)];
   for (let i = 0; i < unique.length; i += 50) {
@@ -109,7 +109,7 @@ async function resolveTitles(titles: string[]): Promise<Map<string, { title: str
         redirects?: Array<{ from: string; to: string }>;
         pages?: Array<{ title: string; missing?: boolean; invalid?: boolean; pageprops?: { wikibase_item?: string } }>;
       };
-    }>({ action: "query", redirects: "1", prop: "pageprops", ppprop: "wikibase_item", titles: batch.join("|") });
+    }>({ action: "query", redirects: "1", prop: "pageprops", ppprop: "wikibase_item", titles: batch.join("|") }, lang);
     const q = data.query ?? {};
     const normalized = new Map((q.normalized ?? []).map((n) => [n.from, n.to]));
     const redirects = new Map((q.redirects ?? []).map((r) => [r.from, r.to]));
@@ -122,6 +122,44 @@ async function resolveTitles(titles: string[]): Promise<Map<string, { title: str
         title,
         page && !page.missing && !page.invalid ? { title: page.title, qid: page.pageprops?.wikibase_item ?? null } : null,
       );
+    }
+  }
+  return result;
+}
+
+/** Título del mismo artículo en otro idioma (interwiki). */
+async function langlink(title: string, lang: string): Promise<string | null> {
+  const data = await wiki<{ query?: { pages?: Array<{ langlinks?: Array<{ title: string }> }> } }>({
+    action: "query",
+    prop: "langlinks",
+    lllang: lang,
+    redirects: "1",
+    titles: title,
+  });
+  return data.query?.pages?.[0]?.langlinks?.[0]?.title ?? null;
+}
+
+/** Título en Wikipedia en inglés de cada ítem de Wikidata (si tiene). */
+async function englishTitles(qids: string[]): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  const unique = [...new Set(qids)];
+  for (let i = 0; i < unique.length; i += 50) {
+    const url = new URL("https://www.wikidata.org/w/api.php");
+    for (const [key, value] of Object.entries({
+      action: "wbgetentities",
+      format: "json",
+      props: "sitelinks",
+      sitefilter: "enwiki",
+      ids: unique.slice(i, i + 50).join("|"),
+    })) {
+      url.searchParams.set(key, value);
+    }
+    const res = await fetchWithRetry(url);
+    if (!res.ok) continue;
+    const data = (await res.json()) as { entities?: Record<string, { sitelinks?: { enwiki?: { title: string } } }> };
+    for (const [qid, entity] of Object.entries(data.entities ?? {})) {
+      const title = entity.sitelinks?.enwiki?.title;
+      if (title) result.set(qid, title);
     }
   }
   return result;
@@ -169,7 +207,10 @@ const champions = new Map(
 const clubArticles = new Map(
   parseCsv(readFileSync(path("data/jugadores/fuentes/clubes-wikipedia.csv"), "utf8")).map((r) => [r.club, r.wikipedia]),
 );
-/** Página elegida a mano para un título, cuando la automática falla: torneo,temporada,pagina. */
+/**
+ * Página elegida a mano para un título, cuando la automática falla: torneo,temporada,pagina.
+ * La página puede llevar el idioma adelante ("es:Temporada 2018 del Club Atlético River Plate").
+ */
 const pageOverrides = new Map(
   existsSync(path("data/jugadores/fuentes/paginas.csv"))
     ? parseCsv(readFileSync(path("data/jugadores/fuentes/paginas.csv"), "utf8")).map((r) => [`${r.torneo}|${r.temporada}`, r.pagina])
@@ -185,11 +226,18 @@ const existingByFile = new Map(
 // Buscar la página y el plantel de cada título
 
 type Job = { tournament: string; season: string; champion: string };
-type Outcome = Job & { page: string | null; how: string; players: SquadPlayer[]; problem: string | null };
+type Outcome = Job & { page: string | null; lang: string; how: string; players: SquadPlayer[]; problem: string | null };
+
+/** "es:Título" -> ["es", "Título"] · "Título" -> ["en", "Título"] */
+function splitLang(value: string): [string, string] {
+  const m = value.match(/^([a-z]{2}):(.+)$/);
+  return m ? [m[1], m[2]] : ["en", value];
+}
 
 async function firstExisting(candidates: string[]): Promise<Page | null> {
-  for (const title of candidates) {
-    const page = await wikitext(title);
+  for (const candidate of candidates) {
+    const [lang, title] = splitLang(candidate);
+    const page = await wikitext(title, lang);
     if (page) return page;
   }
   return null;
@@ -212,19 +260,54 @@ async function nationalSquad(job: Job): Promise<Outcome> {
       }
     }
   }
-  if (!page) return { ...job, page: null, how, players: [], problem: "No encontré la página de planteles" };
+  if (!page) return { ...job, page: null, lang: "en", how, players: [], problem: "No encontré la página de planteles" };
   const players = extractNationalSquad(page.text, names);
-  if (!players) return { ...job, page: page.title, how, players: [], problem: `La página no tiene la sección ${names.join(" / ")}` };
-  return { ...job, page: page.title, how, players, problem: players.length < 11 ? "Menos de 11 jugadores" : null };
+  if (!players) {
+    return { ...job, page: page.title, lang: page.lang, how, players: [], problem: `La página no tiene la sección ${names.join(" / ")}` };
+  }
+  return { ...job, page: page.title, lang: page.lang, how, players, problem: players.length < 11 ? "Menos de 11 jugadores" : null };
 }
 
 const clubTitleCache = new Map<string, string>();
+const clubLocalTitles = new Map<string, string | null>();
+
+/** Palabras del nombre del club que tienen que aparecer en el título de la temporada. */
+const clubWords = (title: string) =>
+  title
+    .replace(/\([^)]*\)/g, "")
+    .split(/[\s.]+/)
+    .filter((w) => w.length > 3 && !/^(club|f\.?c|clube|sport|atlético|athletic|futebol|fútbol|football|regatas|esporte|sociedade|esportiva)$/i.test(w));
+
+/** Temporada del club en Wikipedia en español o portugués ("Temporada 2018 del Club Atlético River Plate"). */
+async function localSeasonPage(article: string, lang: string, season: string): Promise<Page | null> {
+  const key = `${lang}|${article}`;
+  if (!clubLocalTitles.has(key)) clubLocalTitles.set(key, await langlink(article, lang));
+  const local = clubLocalTitles.get(key);
+  if (!local) return null;
+  const years = season.match(/\d{4}/g) ?? [];
+  const words = clubWords(local);
+  const hits = (await search(`intitle:temporada ${years[0]} ${local}`, lang)).filter(
+    (t) => /temporada/i.test(t) && years.some((y) => t.includes(y)) && words.some((w) => t.includes(w)),
+  );
+  for (const title of hits.slice(0, 3)) {
+    const page = await wikitext(title, lang);
+    if (page && extractClubSquad(page.text).players.length) return page;
+  }
+  return null;
+}
 
 async function clubSquad(job: Job): Promise<Outcome> {
   const club = clubByName.get(job.champion);
   const article = clubArticles.get(job.champion);
   if (!club || !article) {
-    return { ...job, page: null, how: "", players: [], problem: `Falta ${job.champion} en data/jugadores/fuentes/clubes-wikipedia.csv` };
+    return {
+      ...job,
+      page: null,
+      lang: "en",
+      how: "",
+      players: [],
+      problem: `Falta ${job.champion} en data/jugadores/fuentes/clubes-wikipedia.csv`,
+    };
   }
   const european = countries.find((c) => c.code === club.country_code)?.confederation === "UEFA";
   const label = clubSeasonLabel(job.tournament, job.season, european);
@@ -240,7 +323,7 @@ async function clubSquad(job: Job): Promise<Outcome> {
     override ? [override] : [...new Set([`${label} ${canonical} season`, `${label} ${article} season`])],
   );
   if (!page && !override) {
-    const words = canonical.split(/[\s.]+/).filter((w) => w.length > 3 && !/^(club|f\.?c|clube|sport)$/i.test(w));
+    const words = clubWords(canonical);
     const hits = (await search(`intitle:season "${label}" ${canonical}`)).filter(
       (t) => t.startsWith(`${label} `) && t.endsWith(" season") && words.some((w) => t.includes(w)),
     );
@@ -249,31 +332,89 @@ async function clubSquad(job: Job): Promise<Outcome> {
       how = "búsqueda";
     }
   }
-  if (!page) return { ...job, page: null, how, players: [], problem: `No encontré "${label} ${canonical} season"` };
-  const players = extractClubSquad(page.text);
-  const problem = players.length === 0 ? "La página no tiene el plantel en formato {{Fs player}}" : players.length < 15 ? "Menos de 15 jugadores" : null;
-  return { ...job, page: page.title, how, players, problem };
+  let squad = page ? extractClubSquad(page.text) : { players: [], from: null };
+  // Sin plantel en inglés: la temporada del club en Wikipedia en español o portugués.
+  if (!squad.players.length && !override) {
+    for (const lang of ["es", "pt"]) {
+      const local = await localSeasonPage(canonical, lang, label);
+      if (local) {
+        page = local;
+        squad = extractClubSquad(local.text);
+        how = `búsqueda en ${lang}`;
+        break;
+      }
+    }
+  }
+  if (!page) {
+    return { ...job, page: null, lang: "en", how, players: [], problem: `No encontré "${label} ${canonical} season" (ni en es/pt)` };
+  }
+  const { players, from } = squad;
+  if (from) how += ` · ${from}`;
+  const problem =
+    players.length === 0
+      ? "La página no tiene un plantel que se pueda leer"
+      : players.length < 15
+        ? "Menos de 15 jugadores"
+        : from === "tabla de estadísticas"
+          ? "Plantel tomado de las estadísticas (revisar)"
+          : null;
+  return { ...job, page: page.title, lang: page.lang, how, players, problem };
 }
 
 // ---------------------------------------------------------------------------
 // Armar las filas: un mismo jugador sale igual en todos los CSV
 
-const pageUrl = (title: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+const pageUrl = (title: string, lang = "en") =>
+  `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+
+type Article = { title: string | null; local: string; qid: string | null };
 
 async function buildRows(outcomes: Outcome[], kind: "national" | "club"): Promise<PlayerCsvRow[]> {
   // Identidad ya conocida (otros CSV), por título canónico del artículo.
+  // Primero los CSV que no escribe este script (p. ej. mundial.csv): mandan sobre los bajados.
+  const generated = new Set(Object.values(GROUPS).map((g) => g.file));
+  const files = [...existingByFile.keys()].sort((a, b) => Number(generated.has(a)) - Number(generated.has(b)));
   const known = new Map<string, PlayerCsvRow>();
-  for (const rows of existingByFile.values()) for (const r of rows) if (r.wikipedia && !known.has(r.wikipedia)) known.set(r.wikipedia, r);
+  for (const file of files) {
+    for (const r of existingByFile.get(file) ?? []) if (r.wikipedia && !known.has(r.wikipedia)) known.set(r.wikipedia, r);
+  }
 
-  const links = outcomes.flatMap((o) => o.players.flatMap((p) => (p.link ? [p.link] : [])));
-  console.log(`   Resolviendo ${new Set(links).size} artículos de jugadores...`);
-  const resolved = await resolveTitles([...links, ...known.keys()]);
+  const linksOf = (lang: string) =>
+    outcomes.filter((o) => o.lang === lang).flatMap((o) => o.players.flatMap((p) => (p.link ? [p.link] : [])));
+  const enLinks = linksOf("en");
+  console.log(`   Resolviendo ${new Set(enLinks).size} artículos de jugadores...`);
+  const resolved = await resolveTitles([...enLinks, ...known.keys()]);
   const knownByCanonical = new Map<string, PlayerCsvRow>();
+  // Respaldo: mismo nombre y misma fecha de nacimiento (p. ej. "Xavi" pasó a ser una
+  // desambiguación y el artículo ahora es "Xavi (footballer, born 1980)").
+  const knownByNameBirth = new Map<string, PlayerCsvRow>();
+  for (const row of known.values()) {
+    const key = `${row.jugador}|${row.nacimiento}`;
+    if (row.nacimiento && !knownByNameBirth.has(key)) knownByNameBirth.set(key, row);
+  }
   for (const [title, row] of known) {
     const canonical = resolved.get(title)?.title ?? title;
-    if (!knownByCanonical.has(canonical)) knownByCanonical.set(canonical, row);
+    const primary = (row.nacimiento && knownByNameBirth.get(`${row.jugador}|${row.nacimiento}`)) || row;
+    if (!knownByCanonical.has(canonical)) knownByCanonical.set(canonical, primary);
   }
-  const qids = [...new Set(links.map((l) => resolved.get(l)?.qid).filter((q): q is string => !!q))];
+  // Artículo de cada link, por idioma. Los de es/pt se llevan al artículo en inglés vía Wikidata.
+  const articles = new Map<string, Article | null>();
+  for (const link of enLinks) {
+    const r = resolved.get(link);
+    articles.set(`en|${link}`, r ? { title: r.title, local: r.title, qid: r.qid } : null);
+  }
+  for (const lang of ["es", "pt"]) {
+    const links = linksOf(lang);
+    if (!links.length) continue;
+    console.log(`   Resolviendo ${new Set(links).size} artículos de jugadores en ${lang}...`);
+    const local = await resolveTitles(links, lang);
+    const english = await englishTitles([...local.values()].flatMap((r) => (r?.qid ? [r.qid] : [])));
+    for (const link of links) {
+      const r = local.get(link);
+      articles.set(`${lang}|${link}`, r ? { title: (r.qid && english.get(r.qid)) || null, local: r.title, qid: r.qid } : null);
+    }
+  }
+  const qids = [...new Set([...articles.values()].flatMap((a) => (a?.qid ? [a.qid] : [])))];
   console.log(`   Buscando ${qids.length} fechas de nacimiento en Wikidata...`);
   const births = await birthDates(qids);
 
@@ -283,20 +424,19 @@ async function buildRows(outcomes: Outcome[], kind: "national" | "club"): Promis
     if (!o.page) continue;
     const teamCode = kind === "national" ? countryByName.get(o.champion)?.code ?? "" : "";
     for (const p of o.players) {
-      const article = p.link ? resolved.get(p.link) : null;
-      const key = article ? `wiki:${article.title}` : `name:${p.name}|${p.birth ?? ""}`;
+      const article = p.link ? articles.get(`${o.lang}|${p.link}`) : null;
+      const key = article?.title ? `wiki:${article.title}` : `name:${article ? displayNameFromTitle(article.local) : p.name}|${p.birth ?? ""}`;
       let id = identity.get(key);
       if (!id) {
-        const prior = article ? knownByCanonical.get(article.title) : undefined;
+        const name = article ? displayNameFromTitle(article.title ?? article.local) : p.name;
+        const birth = (article?.qid ? births.get(article.qid) : undefined) ?? p.birth ?? "";
+        const prior =
+          (article?.title ? knownByCanonical.get(article.title) : undefined) ??
+          (birth ? knownByNameBirth.get(`${name}|${birth}`) : undefined);
         const nat = kind === "national" ? teamCode : p.nat && countryCodes.has(p.nat) ? p.nat : "";
         id = prior
           ? { jugador: prior.jugador, wikipedia: prior.wikipedia, nacimiento: prior.nacimiento, pais: prior.pais || nat }
-          : {
-              jugador: article ? displayNameFromTitle(article.title) : p.name,
-              wikipedia: article?.title ?? "",
-              nacimiento: (article?.qid ? births.get(article.qid) : undefined) ?? p.birth ?? "",
-              pais: nat,
-            };
+          : { jugador: name, wikipedia: article?.title ?? "", nacimiento: birth, pais: nat };
         identity.set(key, id);
       }
       rows.push({
@@ -304,7 +444,7 @@ async function buildRows(outcomes: Outcome[], kind: "national" | "club"): Promis
         temporada: o.season,
         equipo: o.champion,
         ...id,
-        fuente: `Wikipedia: ${pageUrl(o.page)}`,
+        fuente: `Wikipedia: ${pageUrl(o.page, o.lang)}`,
       });
     }
   }
@@ -335,7 +475,7 @@ function revisionHtml(sections: Array<{ group: string; outcomes: Outcome[]; rows
             .map((r) => (r.wikipedia ? `<a href="${pageUrl(r.wikipedia)}">${esc(r.jugador)}</a>` : `<i>${esc(r.jugador)}</i>`) + (r.nacimiento ? ` <small>${r.nacimiento.slice(0, 4)}</small>` : ""))
             .join(", ");
           return `<tr class="${o.problem ? "bad" : ""}"><td>${esc(o.tournament)}</td><td>${esc(o.season)}</td><td>${esc(o.champion)}</td>
-<td>${o.page ? `<a href="${pageUrl(o.page)}">${esc(o.page)}</a> <small>${esc(o.how)}</small>` : "—"}</td>
+<td>${o.page ? `<a href="${pageUrl(o.page, o.lang)}">${esc(o.page)}</a> <small>${esc(o.how)}</small>` : "—"}</td>
 <td>${squad.length}</td><td>${noWiki || ""}</td><td>${noBirth || ""}</td><td>${esc(o.problem ?? "")}</td></tr>
 <tr><td colspan="8"><details><summary>Ver plantel</summary>${names || "—"}</details></td></tr>`;
         })
@@ -383,7 +523,7 @@ for (const group of groups) {
     try {
       outcome = kind === "national" ? await nationalSquad(job) : await clubSquad(job);
     } catch (error) {
-      outcome = { ...job, page: null, how: "", players: [], problem: `Error: ${(error as Error).message}` };
+      outcome = { ...job, page: null, lang: "en", how: "", players: [], problem: `Error: ${(error as Error).message}` };
     }
     outcomes.push(outcome);
     console.log(

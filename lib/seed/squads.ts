@@ -138,9 +138,14 @@ export function sections(wikitext: string): Section[] {
 }
 
 const PLAYER_TEMPLATE = /^(nat )?(fs|football squad)2? (g )?player$/;
+const NAME_KEYS = ["name", "player", "nombre", "jugador", "nome", "jogador"];
+const POSITION_KEYS = ["pos", "posición", "posicion", "posição", "posicao"];
+const NAT_KEYS = ["nat", "nac", "nacionalidad", "nacionalidade", "país", "pais"];
 
-export function isPlayerTemplate(name: string): boolean {
-  return PLAYER_TEMPLATE.test(normalizeTemplateName(name));
+/** {{Fs player}} y equivalentes; en es/pt, cualquier plantilla con nombre y posición. */
+export function isPlayerTemplate(name: string, params: Record<string, string> = {}): boolean {
+  if (PLAYER_TEMPLATE.test(normalizeTemplateName(name))) return true;
+  return NAME_KEYS.some((k) => k in params) && POSITION_KEYS.some((k) => k in params);
 }
 
 /** "(footballer, born 1990)" fuera: "Marcelo (footballer, born 1988)" -> "Marcelo" */
@@ -186,11 +191,11 @@ export function parseBirthDate(value: string): string | null {
 }
 
 function toPlayer(t: Template): SquadPlayer | null {
-  const field = t.params.name ?? t.params.player;
+  const field = NAME_KEYS.map((k) => t.params[k]).find(Boolean);
   if (!field) return null;
   const { name, link } = parseNameField(field);
   if (!name) return null;
-  const nat = (t.params.nat ?? "").trim().toUpperCase();
+  const nat = (NAT_KEYS.map((k) => t.params[k]).find(Boolean) ?? "").trim().toUpperCase();
   return { name, link, birth: parseBirthDate(t.params.age ?? ""), nat: /^[A-Z]{3}$/.test(nat) ? nat : null };
 }
 
@@ -216,29 +221,122 @@ export function extractNationalSquad(wikitext: string, headingNames: string[]): 
   );
   if (!section) return null;
   const players = findTemplates(text.slice(section.start, section.end))
-    .filter((t) => isPlayerTemplate(t.name))
+    .filter((t) => isPlayerTemplate(t.name, t.params))
     .map(toPlayer)
     .filter((p): p is SquadPlayer => p !== null);
   return dedupe(players);
 }
 
-/** Secciones que no son el plantel de la temporada. */
-const NOT_SQUAD =
-  /\b(loans?|loaned|out|outgoing|departures?|left|transfers?|youth|academy|reserves?|b team|under-\d+|u-?\d{2}|juniors?|retired|trial)\b/i;
+/** Secciones que no son el plantel de la temporada (en inglés, español y portugués). */
+const NOT_SQUAD = new RegExp(
+  "(^|[^\\p{L}])(" +
+    [
+      "loans?", "loaned", "out", "outgoing", "departures?", "left", "transfers?", "youth", "academy", "reserves?",
+      "b team", "under-\\d+", "u-?\\d{2}", "juniors?", "retired", "trial",
+      "cedidos", "cesiones", "préstamos?", "prestados", "altas", "bajas", "salidas", "entradas", "fichajes",
+      "juveniles", "inferiores", "transferencias", "emprestados", "empréstimos?", "saídas", "chegadas",
+      "contratações", "base", "juniores", "transferências", "dispensados",
+    ].join("|") +
+    ")(?![\\p{L}])",
+  "iu",
+);
 
-/** Plantel de un club en una página de temporada. */
-export function extractClubSquad(wikitext: string): SquadPlayer[] {
+/** Secciones con el plantel en forma de tabla. */
+const SQUAD_SECTION = /(^|[^\p{L}])(squad|players|first[- ]team|roster|plantel|plantilla|elenco|jugadores|jogadores)(?![\p{L}])/iu;
+/** Secciones de estadísticas: todos los que jugaron la temporada. */
+const STATS_SECTION = /(^|[^\p{L}])(statistics|appearances|stats|estadísticas|estatísticas)(?![\p{L}])/iu;
+
+const FLAG_TEMPLATE = /^(flagicon|flag icon|flagdeco|flagathlete|fb|fbicon|flagcountry|flag|bandera|bandera2|banderas|bandeira|band)$/;
+/** Links que no son el jugador: posiciones, países, capitán. */
+const NOT_PLAYER_LINK =
+  /^(file|image|category|archivo|imagen|categoría|ficheiro|imagem|categoria):|\(association football\)$|\(fútbol\)$|\(futebol\)$|^(goalkeeper|defender|midfielder|forward|striker|winger|captain|guardameta|portero|arquero|defensa|centrocampista|mediocampista|delantero|goleiro|zagueiro|lateral|volante|meio-campista|atacante|capitán|capitão)\b|national (football|under-\d+ football) team|selección|seleção|^[A-Z]{2,3}$/i;
+
+type TablePlayers = { players: SquadPlayer[]; tables: number };
+
+/**
+ * Jugadores de las tablas (wikitable) de un fragmento de wikitexto. Una fila es
+ * de un jugador si tiene una bandera ({{flagicon|ESP}}) o una posición (GK, DF,
+ * MF, FW); el jugador es el primer link después de eso que no sea una posición
+ * ni un país.
+ */
+export function extractTablePlayers(text: string): TablePlayers {
+  const players: SquadPlayer[] = [];
+  const tables = text.match(/\{\|[\s\S]*?\n\|\}/g) ?? [];
+  for (const table of tables) {
+    for (const row of table.split(/\n\|-[^\n]*/).slice(1)) {
+      const templates = findTemplates(row);
+      const flag = templates.find((t) => FLAG_TEMPLATE.test(t.name) && /^[A-Za-z]{3}$/.test(t.positional[0]?.trim() ?? ""));
+      let anchor = flag ? flag.start + 2 : -1;
+      if (anchor < 0) {
+        const position = row.match(/(^|\|)\s*(GK|DF|MF|FW|POR|DEF|MED|DEL|GOL|ZAG|LAT|VOL|MEI|ATA)\s*(?=\||\n|$)|\[\[(goalkeeper|defender|midfielder|forward)[^\]]*\]\]/im);
+        if (!position) continue;
+        anchor = (position.index ?? 0) + position[0].length;
+      }
+      const rest = row.slice(anchor);
+      let found: { name: string; link: string | null } | null = null;
+      for (const m of rest.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\{\{\s*sort ?name\s*\|/gi)) {
+        if (m[0].startsWith("{{")) {
+          const end = rest.indexOf("}}", m.index);
+          found = parseNameField(rest.slice(m.index, end + 2));
+          break;
+        }
+        if (NOT_PLAYER_LINK.test(m[1].trim())) continue;
+        found = parseNameField(m[0]);
+        break;
+      }
+      if (!found?.name) continue;
+      const nat = flag?.positional[0].trim().toUpperCase() ?? null;
+      players.push({ ...found, birth: null, nat });
+    }
+  }
+  return { players, tables: tables.length };
+}
+
+function inSections(text: string, secs: Section[], test: (s: Section) => boolean): string {
+  // Solo las secciones hoja que cumplen: así una sección padre no arrastra a sus hijas excluidas.
+  return secs
+    .filter(test)
+    .map((s) => {
+      const child = secs.find((o) => o.start > s.start && o.start < s.end);
+      return text.slice(s.start, child ? child.start : s.end);
+    })
+    .join("\n");
+}
+
+export type ClubSquad = { players: SquadPlayer[]; from: "plantilla" | "tabla del plantel" | "tabla de estadísticas" | null };
+
+/**
+ * Plantel de un club en una página de temporada, en este orden:
+ * 1. plantillas {{Fs player}} fuera de cedidos, juveniles y transferencias;
+ * 2. la tabla de la sección del plantel ("Squad", "First-team squad"...);
+ * 3. la tabla de estadísticas ("Appearances", "Squad statistics"): todos los que jugaron.
+ */
+export function extractClubSquad(wikitext: string): ClubSquad {
   const text = stripNoise(wikitext);
   const secs = sections(text);
-  const players = findTemplates(text)
-    .filter((t) => isPlayerTemplate(t.name))
-    .filter((t) => {
-      const section = secs.filter((s) => s.start <= t.start && t.start < s.end).at(-1);
-      return !section || !section.path.some((title) => NOT_SQUAD.test(title));
-    })
-    .map(toPlayer)
-    .filter((p): p is SquadPlayer => p !== null);
-  return dedupe(players);
+  const fromTemplates = dedupe(
+    findTemplates(text)
+      .filter((t) => isPlayerTemplate(t.name, t.params))
+      .filter((t) => {
+        const section = secs.filter((s) => s.start <= t.start && t.start < s.end).at(-1);
+        return !section || !section.path.some((title) => NOT_SQUAD.test(title));
+      })
+      .map(toPlayer)
+      .filter((p): p is SquadPlayer => p !== null),
+  );
+  if (fromTemplates.length) return { players: fromTemplates, from: "plantilla" };
+
+  const squadText = inSections(
+    text,
+    secs,
+    (s) => SQUAD_SECTION.test(s.title) && !STATS_SECTION.test(s.title) && !s.path.some((t) => NOT_SQUAD.test(t)),
+  );
+  const fromSquad = dedupe(extractTablePlayers(squadText).players);
+  if (fromSquad.length) return { players: fromSquad, from: "tabla del plantel" };
+
+  const statsText = inSections(text, secs, (s) => s.path.some((t) => STATS_SECTION.test(t)) && !NOT_SQUAD.test(s.title));
+  const fromStats = dedupe(extractTablePlayers(statsText).players);
+  return { players: fromStats, from: fromStats.length ? "tabla de estadísticas" : null };
 }
 
 // ---------------------------------------------------------------------------

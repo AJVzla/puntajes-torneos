@@ -38,11 +38,15 @@ Wikipedia en inglés los planteles campeones y escribe:
 - Los campeones salen de `docs/campeones/`. El artículo de Wikipedia de cada club está en
   `fuentes/clubes-wikipedia.csv`.
 - En clubes cuenta el plantel de la temporada, sin las secciones de cedidos, juveniles,
-  reservas ni transferencias.
+  reservas ni transferencias. Se lee de las plantillas `{{Fs player}}` o, si la página no
+  las usa, de la tabla del plantel; si tampoco hay, de la tabla de estadísticas (todos los
+  que jugaron: la revisión lo marca para mirarlo).
+- Si la temporada no está en Wikipedia en inglés, se busca en español y en portugués. Los
+  jugadores se llevan a su artículo en inglés vía Wikidata.
 - La fecha de nacimiento sale de Wikidata (o de la página). Un jugador que ya figura en
   otro CSV conserva su nombre, fecha y país, así sale igual en todos lados.
 - Si un título no sale (o sale con la página equivocada), anotá la página correcta en
-  `fuentes/paginas.csv` (`torneo,temporada,pagina`) y volvé a correr. Si un título falla,
+  `fuentes/paginas.csv` (`torneo,temporada,pagina`; la página puede llevar el idioma: `es:Título`) y volvé a correr. Si un título falla,
   se conserva lo que ya había en el CSV.
 - Al final escribe `squads-revision.html` (no se commitea): qué página se usó en cada
   título, cuántos jugadores salieron y los problemas en rojo.
