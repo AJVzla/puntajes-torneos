@@ -16,6 +16,9 @@
 | `copa-conmebol` | El segundo torneo continental de la CONMEBOL en los noventa, al estilo de la Copa UEFA, para clubes que no jugaban la Libertadores. Se jugó de 1992 a 1999 y es la antecesora de la Copa Sudamericana. |
 | `copa-mercosur` | Copa de la CONMEBOL para los grandes clubes de Argentina, Brasil, Chile, Paraguay y Uruguay. Se jugó de 1998 a 2001 y, junto con la Merconorte, dio paso a la Copa Sudamericana. |
 | `copa-merconorte` | La versión del norte de la Copa Mercosur, con clubes de Bolivia, Colombia, Ecuador, Perú y Venezuela, más algunos invitados de la CONCACAF. Se jugó de 1998 a 2001. |
+| `copa-master-de-supercopa` | Copa de la CONMEBOL entre los clubes que habían ganado la Supercopa Sudamericana. Se jugó solo dos veces, en 1992 y 1995. |
+| `copa-de-oro` | Copa de la CONMEBOL, también llamada Copa Nicolás Leoz, que enfrentaba a los campeones del año de la Libertadores, la Supercopa, la Copa CONMEBOL y la Copa Master. Se jugó en 1993, 1995 y 1996. |
+| `copa-master-de-conmebol` | Copa de la CONMEBOL entre los clubes que habían ganado la Copa CONMEBOL. Se jugó una sola vez, en 1996. |
 | `copa-interamericana` | Final entre el campeón de la Copa Libertadores y el de la Copa de Campeones de la CONCACAF. Se jugó de forma irregular entre 1969 y 1998. |
 | `primera-division-campeonatos-historicos-arg` | Todos los títulos de liga que reconoce la AFA de 1891 a 2024: era amateur, ligas disidentes, Metropolitano y Nacional, Apertura y Clausura, Superliga y Liga Profesional. Desde 2025 se reparten en Apertura, Clausura y Campeón de Liga. |
 | `copa-de-la-liga-profesional-arg` | Copa de la Liga Profesional con fase de grupos y eliminación directa entre los clubes de Primera. Se jugó de 2020 a 2024; la primera edición se llamó Copa Diego Maradona. |

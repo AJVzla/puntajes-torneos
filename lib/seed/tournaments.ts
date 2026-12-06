@@ -76,6 +76,9 @@ const INTERNATIONAL_KIND_OVERRIDES: Record<string, Enums<"tournament_kind">> = {
   "Copa Interamericana": "final_campeones",
   "Supercopa de la UEFA": "supercopa",
   "Recopa Sudamericana": "supercopa",
+  "Copa Master de Supercopa": "supercopa",
+  "Copa de Oro": "supercopa",
+  "Copa Master de CONMEBOL": "supercopa",
 };
 
 type Section = {
