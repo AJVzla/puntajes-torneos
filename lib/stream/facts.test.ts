@@ -120,6 +120,8 @@ describe("buildTournamentFacts", () => {
       "1950",
       "1938",
     ]);
+    expect(facts.champions).toHaveLength(facts.editionsCount);
+    expect(facts.champions.at(-1)?.season).toBe("1930");
     expect(facts.since).toBe(1930);
     expect(facts.until).toBeNull();
     expect(facts.editionsCount).toBe(7);
