@@ -20,6 +20,33 @@ Criterio: en selecciones cuenta la lista oficial del torneo; en clubes, el plant
 completo de la temporada. El seed falla si una fila nombra un título que no está en
 `docs/campeones/`: nunca se inventa un título.
 
+## Bajar planteles de Wikipedia
+
+`pnpm squads:download` (en tu PC: desde la nube Wikipedia está bloqueada) baja de
+Wikipedia en inglés los planteles campeones y escribe:
+
+| Grupo | Archivo | De dónde sale el plantel |
+|---|---|---|
+| `mundial` | `mundial-wikipedia.csv` | "2026 FIFA World Cup squads" (solo los Mundiales que no están en `mundial.csv`) |
+| `eurocopa` | `eurocopa.csv` | "UEFA Euro 2024 squads", "1964 European Nations' Cup squads"... |
+| `copa-america` | `copa-america.csv` | "2024 Copa América squads", "1916 South American Championship squads"... |
+| `champions` | `champions.csv` | página de temporada del campeón ("2023–24 Real Madrid CF season") |
+| `libertadores` | `libertadores.csv` | página de temporada del campeón ("2018 Club Atlético River Plate season") |
+| `mundial-de-clubes` | `mundial-de-clubes.csv` | ídem; para los europeos, la temporada en curso cuando se jugó |
+
+- Se puede pedir solo algunos grupos: `pnpm squads:download eurocopa champions`.
+- Los campeones salen de `docs/campeones/`. El artículo de Wikipedia de cada club está en
+  `fuentes/clubes-wikipedia.csv`.
+- En clubes cuenta el plantel de la temporada, sin las secciones de cedidos, juveniles,
+  reservas ni transferencias.
+- La fecha de nacimiento sale de Wikidata (o de la página). Un jugador que ya figura en
+  otro CSV conserva su nombre, fecha y país, así sale igual en todos lados.
+- Si un título no sale (o sale con la página equivocada), anotá la página correcta en
+  `fuentes/paginas.csv` (`torneo,temporada,pagina`) y volvé a correr. Si un título falla,
+  se conserva lo que ya había en el CSV.
+- Al final escribe `squads-revision.html` (no se commitea): qué página se usó en cada
+  título, cuántos jugadores salieron y los problemas en rojo.
+
 ## Fuentes
 
 - `mundial.csv`: planteles campeones de la Copa Mundial 1930–2022, de
@@ -29,3 +56,7 @@ completo de la temporada. El seed falla si una fila nombra un título que no est
   Cambios: solo los planteles campeones, países en español y códigos FIFA de este
   proyecto (Alemania Federal = Alemania). Este archivo se comparte bajo la misma licencia.
   Se regenera con `scripts/import-worldcup-squads.ts`.
+- Los demás `.csv`: planteles de artículos de [Wikipedia en inglés](https://en.wikipedia.org/)
+  (el link de cada página está en la columna `fuente`), bajo licencia
+  [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); fechas de nacimiento
+  de [Wikidata](https://www.wikidata.org/) (CC0).
