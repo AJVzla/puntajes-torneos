@@ -200,3 +200,32 @@ export async function undoReveal(tournamentId: unknown): Promise<ActionResult> {
   refresh();
   return { ok: true };
 }
+
+/**
+ * Guarda el puntaje y lo publica en un solo paso (sin stream): el torneo pasa a
+ * `revealed` y empieza a sumar en las fichas y el ranking.
+ */
+export async function publishScore(input: unknown): Promise<ActionResult> {
+  const parsed = scoreSchema.safeParse(input);
+  if (!parsed.success)
+    return fail(parsed.error.issues[0]?.message ?? "Puntaje inválido.");
+  const admin = await getAdmin();
+  if (!admin) return NOT_ADMIN;
+  const { supabase } = admin;
+
+  const { error: scoreError } = await supabase
+    .from("tournament_score")
+    .upsert({
+      tournament_id: parsed.data.tournamentId,
+      points: parsed.data.points,
+    });
+  if (scoreError) return fail("No se pudo guardar el puntaje.");
+
+  const { error } = await supabase.rpc("reveal_tournament", {
+    p_tournament_id: parsed.data.tournamentId,
+  });
+  if (error) return fail("Se guardó el puntaje pero no se pudo publicar.");
+
+  refresh();
+  return { ok: true };
+}

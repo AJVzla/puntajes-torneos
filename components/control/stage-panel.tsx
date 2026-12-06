@@ -1,27 +1,26 @@
 "use client";
 
-import { ChevronRight, Eye, LoaderCircle, Undo2 } from "lucide-react";
+import { Check, ChevronRight, LoaderCircle, Undo2 } from "lucide-react";
 import { TournamentFactsView } from "@/components/stream/tournament-facts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TournamentFacts } from "@/lib/stream/facts";
 import { CATEGORY_LABELS, SCOPE_LABELS } from "@/lib/stream/labels";
-import type { ControlState, ControlTournament } from "@/lib/stream/types";
+import type { ControlTournament } from "@/lib/stream/types";
 import { ScoreControls } from "./score-controls";
 
 type Props = {
   tournament: ControlTournament | null;
   facts: TournamentFacts | null;
-  phase: ControlState["phase"];
   draft: number | null;
   busy: boolean;
   onDraftChange: (points: number | null) => void;
-  onRequestReveal: () => void;
+  onPublish: () => void;
   onUndo: () => void;
   onNext: () => void;
 };
 
-export function StagePanel({ tournament, facts, phase, draft, busy, onDraftChange, onRequestReveal, onUndo, onNext }: Props) {
+export function StagePanel({ tournament, facts, draft, busy, onDraftChange, onPublish, onUndo, onNext }: Props) {
   if (!tournament) {
     return (
       <section className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-surface p-6 text-center">
@@ -37,7 +36,7 @@ export function StagePanel({ tournament, facts, phase, draft, busy, onDraftChang
     );
   }
 
-  const revealed = tournament.status === "revealed" && phase === "revealed";
+  const revealed = tournament.status === "revealed";
   return (
     <section className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-5 md:p-6">
       <header className="flex flex-col gap-1">
@@ -60,12 +59,12 @@ export function StagePanel({ tournament, facts, phase, draft, busy, onDraftChang
         {revealed ? (
           <Button size="xl" variant="secondary" disabled={busy} onClick={onUndo}>
             {busy ? <LoaderCircle className="animate-spin" /> : <Undo2 />}
-            Deshacer reveal <kbd className="text-muted">Z</kbd>
+            Despublicar
           </Button>
         ) : (
-          <Button size="xl" disabled={busy || draft === null} onClick={onRequestReveal}>
-            {busy ? <LoaderCircle className="animate-spin" /> : <Eye />}
-            Revelar <kbd className="opacity-60">Enter</kbd>
+          <Button size="xl" disabled={busy || draft === null} onClick={onPublish}>
+            {busy ? <LoaderCircle className="animate-spin" /> : <Check />}
+            Guardar y publicar <kbd className="opacity-60">Enter</kbd>
           </Button>
         )}
         <Button size="xl" variant="outline" disabled={busy} onClick={onNext}>

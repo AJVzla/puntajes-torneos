@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   beginReveal,
   presentTournament,
+  publishScore,
   revealTournament,
   saveScore,
   undoReveal,
@@ -31,7 +32,14 @@ export function useStreamControl() {
     busy,
     present: (id: number) => run(() => presentTournament(id)),
     correct: (id: number, points: number) => run(() => saveScore({ tournamentId: id, points }), "Puntaje corregido"),
-    undo: (id: number) => run(() => undoReveal(id), "Reveal deshecho"),
+    undo: (id: number) => run(() => undoReveal(id), "Puntaje despublicado"),
+    /** Guarda y publica en un paso; después pasa al siguiente de la cola (si hay). */
+    publish: (id: number, points: number, nextId: number | null) =>
+      run(async () => {
+        const published = await publishScore({ tournamentId: id, points });
+        if (!published.ok || nextId === null) return published;
+        return presentTournament(nextId);
+      }, "Puntaje publicado"),
     reveal: (id: number, points: number) =>
       run(async () => {
         const started = await beginReveal({ tournamentId: id, points });
