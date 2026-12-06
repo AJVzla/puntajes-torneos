@@ -1,5 +1,5 @@
 -- GENERADO por `pnpm db:seed:generate` a partir de docs/paises.md y docs/campeones/. No editar a mano.
--- 47 países, 426 equipos, 3139 ediciones.
+-- 47 países, 426 equipos, 3145 ediciones.
 -- Todo va en un solo bloque DO para poder correrlo con `supabase db query -f`, que no acepta varios comandos.
 do $seed$
 begin
@@ -1591,6 +1591,12 @@ from (values
   ('copa-merconorte', '1999', 1999, 'america-de-cali', false, null),
   ('copa-merconorte', '2000', 2000, 'atletico-nacional', false, null),
   ('copa-merconorte', '2001', 2001, 'millonarios', false, null),
+  ('copa-master-de-supercopa', '1992', 1992, 'boca-juniors', false, null),
+  ('copa-master-de-supercopa', '1995', 1995, 'cruzeiro', false, null),
+  ('copa-de-oro', '1993', 1993, 'boca-juniors', false, null),
+  ('copa-de-oro', '1995', 1995, 'cruzeiro', false, null),
+  ('copa-de-oro', '1996', 1996, 'flamengo', false, null),
+  ('copa-master-de-conmebol', '1996', 1996, 'sao-paulo', false, null),
   ('copa-interamericana', '1969', 1969, 'estudiantes-de-la-plata', false, null),
   ('copa-interamericana', '1971', 1971, 'nacional', false, null),
   ('copa-interamericana', '1973', 1973, 'independiente', false, null),

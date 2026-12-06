@@ -630,6 +630,37 @@
 | 2000 | Atlético Nacional |  |
 | 2001 | Millonarios |  |
 
+## Copa Master de Supercopa
+
+`copa-master-de-supercopa` · Fuente: [Wikipedia](https://en.wikipedia.org/wiki/Copa_Master_de_Supercopa)
+
+> La edición de 1998 se canceló.
+
+| Temporada | Campeón | Notas |
+|---|---|---|
+| 1992 | Boca Juniors |  |
+| 1995 | Cruzeiro |  |
+
+## Copa de Oro
+
+`copa-de-oro` · Fuente: [Wikipedia](https://en.wikipedia.org/wiki/Copa_de_Oro)
+
+> También llamada Copa de Oro Nicolás Leoz. No se jugó en 1994.
+
+| Temporada | Campeón | Notas |
+|---|---|---|
+| 1993 | Boca Juniors |  |
+| 1995 | Cruzeiro |  |
+| 1996 | Flamengo |  |
+
+## Copa Master de CONMEBOL
+
+`copa-master-de-conmebol` · Fuente: [Wikipedia](https://en.wikipedia.org/wiki/Copa_Master_de_CONMEBOL)
+
+| Temporada | Campeón | Notas |
+|---|---|---|
+| 1996 | São Paulo |  |
+
 ## Copa Interamericana
 
 `copa-interamericana` · Fuente: [Wikipedia](https://en.wikipedia.org/wiki/Copa_Interamericana)

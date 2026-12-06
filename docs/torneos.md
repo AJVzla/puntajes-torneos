@@ -72,6 +72,9 @@
 | Copa Mercosur | — | Histórico (1998–2001) |
 | Copa Merconorte | — | Histórico (1998–2001) |
 | Copa Interamericana | — | Histórico |
+| Copa Master de Supercopa | — | Histórico (1992–1995) |
+| Copa de Oro | — | Histórico (1993–1996) |
+| Copa Master de CONMEBOL | — | Histórico (1996) |
 
 ---
 
