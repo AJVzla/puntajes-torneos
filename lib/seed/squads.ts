@@ -253,40 +253,108 @@ const NOT_PLAYER_LINK =
 
 type TablePlayers = { players: SquadPlayer[]; tables: number };
 
+/** Separa por `sep` ("||" o "!!") sin cortar dentro de links o plantillas. */
+function splitTop(text: string, seps: string[]): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < text.length; i++) {
+    const two = text.slice(i, i + 2);
+    if (two === "{{" || two === "[[") depth++;
+    else if (two === "}}" || two === "]]") depth--;
+    if (depth === 0 && seps.includes(two)) {
+      parts.push(current);
+      current = "";
+      i++;
+      continue;
+    }
+    current += text[i];
+  }
+  parts.push(current);
+  return parts;
+}
+
+/** Celdas de una fila de wikitable, sin los atributos (`style="..." | texto` -> `texto`). */
+export function tableCells(row: string): { cells: string[]; header: boolean } {
+  const lines = row.split("\n").filter((l) => /^[|!]/.test(l) && !/^\|[-}+]/.test(l));
+  const header = lines.length > 0 && lines.every((l) => l.startsWith("!"));
+  const cells = lines.flatMap((line) =>
+    splitTop(line, ["||", "!!"]).map((cell, i) => {
+      if (i === 0) cell = cell.slice(1);
+      const parts = splitPipes(cell);
+      return (parts.length > 1 && /=/.test(parts[0]) && !/\[\[|\{\{/.test(parts[0]) ? parts.slice(1).join("|") : cell).trim();
+    }),
+  );
+  return { cells, header };
+}
+
+const NAME_HEADER = /^(name|player|players|nombre|jugador|jugadores|nome|jogador|jogadores)\b/i;
+
+function playerFromCell(cell: string): { name: string; link: string | null } | null {
+  for (const m of cell.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\{\{\s*sort ?name\s*\|/gi)) {
+    if (m[0].startsWith("{{")) {
+      const end = cell.indexOf("}}", m.index);
+      return parseNameField(cell.slice(m.index, end + 2));
+    }
+    if (NOT_PLAYER_LINK.test(m[1].trim())) continue;
+    return parseNameField(m[0]);
+  }
+  return null;
+}
+
 /**
- * Jugadores de las tablas (wikitable) de un fragmento de wikitexto. Una fila es
- * de un jugador si tiene una bandera ({{flagicon|ESP}}) o una posición (GK, DF,
- * MF, FW); el jugador es el primer link después de eso que no sea una posición
- * ni un país.
+ * Jugadores de las tablas (wikitable) de un fragmento de wikitexto.
+ * Si la tabla tiene una columna "Name"/"Player"/"Nombre"/"Jogador", el jugador sale
+ * de esa columna. Si no, una fila es de un jugador si tiene una bandera
+ * ({{flagicon|ESP}}) o una posición (GK, DF, MF, FW), y el jugador es el primer
+ * link después de eso que no sea una posición ni un país.
  */
 export function extractTablePlayers(text: string): TablePlayers {
   const players: SquadPlayer[] = [];
   const tables = text.match(/\{\|[\s\S]*?\n\|\}/g) ?? [];
   for (const table of tables) {
-    for (const row of table.split(/\n\|-[^\n]*/).slice(1)) {
-      const templates = findTemplates(row);
-      const flag = templates.find((t) => FLAG_TEMPLATE.test(t.name) && /^[A-Za-z]{3}$/.test(t.positional[0]?.trim() ?? ""));
+    let nameCol = -1;
+    let headerWidth = 0;
+    let skipping = false;
+    for (const row of table.split(/\n\|-[^\n]*/)) {
+      const { cells, header } = tableCells(row);
+      // Una fila de título a lo ancho ("Out on loan", "Cedidos") corta hasta el próximo título.
+      if (cells.length === 1 && (header || /colspan/i.test(row))) {
+        skipping = NOT_SQUAD.test(plainText(cells[0]));
+        continue;
+      }
+      if (skipping) continue;
+      if (header) {
+        const col = cells.findIndex((c) => NAME_HEADER.test(plainText(c)));
+        if (col >= 0 && nameCol < 0) {
+          nameCol = col;
+          headerWidth = cells.length;
+        }
+        continue;
+      }
+      const flag = findTemplates(row).find(
+        (t) => FLAG_TEMPLATE.test(t.name) && /^[A-Za-z]{3}$/.test(t.positional[0]?.trim() ?? ""),
+      );
+      const nat = flag?.positional[0].trim().toUpperCase() ?? null;
+
+      if (nameCol >= 0) {
+        // Filas de título que ocupan toda la tabla ("Out on loan") tienen una sola celda.
+        if (cells.length < Math.min(3, headerWidth) || cells.length <= nameCol) continue;
+        const found = playerFromCell(cells[nameCol]);
+        if (found?.name) players.push({ ...found, birth: null, nat });
+        continue;
+      }
+
       let anchor = flag ? flag.start + 2 : -1;
-      if (anchor < 0) {
-        const position = row.match(/(^|\|)\s*(GK|DF|MF|FW|POR|DEF|MED|DEL|GOL|ZAG|LAT|VOL|MEI|ATA)\s*(?=\||\n|$)|\[\[(goalkeeper|defender|midfielder|forward)[^\]]*\]\]/im);
+      if (!flag) {
+        const position = row.match(
+          /(^|\|)\s*(GK|DF|MF|FW|POR|DEF|MED|DEL|GOL|ZAG|LAT|VOL|MEI|ATA)\s*(?=\||\n|$)|\[\[(goalkeeper|defender|midfielder|forward)[^\]]*\]\]/im,
+        );
         if (!position) continue;
         anchor = (position.index ?? 0) + position[0].length;
       }
-      const rest = row.slice(anchor);
-      let found: { name: string; link: string | null } | null = null;
-      for (const m of rest.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\{\{\s*sort ?name\s*\|/gi)) {
-        if (m[0].startsWith("{{")) {
-          const end = rest.indexOf("}}", m.index);
-          found = parseNameField(rest.slice(m.index, end + 2));
-          break;
-        }
-        if (NOT_PLAYER_LINK.test(m[1].trim())) continue;
-        found = parseNameField(m[0]);
-        break;
-      }
-      if (!found?.name) continue;
-      const nat = flag?.positional[0].trim().toUpperCase() ?? null;
-      players.push({ ...found, birth: null, nat });
+      const found = playerFromCell(row.slice(anchor));
+      if (found?.name) players.push({ ...found, birth: null, nat });
     }
   }
   return { players, tables: tables.length };
@@ -411,19 +479,19 @@ export function wikipediaSeasonLabel(season: string): string {
 const europeanSeason = (startYear: number) => wikipediaSeasonLabel(`${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`);
 
 /**
- * Temporada del club (como la nombra Wikipedia) en la que ganó el título.
- * Los clubes europeos juegan temporadas de dos años; los sudamericanos, de un año.
- * - Champions: la misma temporada.
- * - Mundial de Clubes de 7 equipos (diciembre, o febrero del año siguiente):
- *   los europeos, la temporada que arranca ese año.
- * - Mundial de Clubes de 32 equipos (junio-julio): los europeos, la que termina ese año.
+ * Temporadas del club (como las nombra Wikipedia), en orden de preferencia, en las que ganó el título.
+ * - Europeos: una sola. Champions: la misma temporada. Mundial de Clubes de 7 equipos
+ *   (diciembre, o febrero del año siguiente): la que arranca ese año. De 32 equipos
+ *   (junio-julio): la que termina ese año.
+ * - Sudamericanos: el año, pero hubo épocas de temporadas de dos años (Argentina
+ *   1999–2000...), así que también la que termina y la que empieza ese año.
  */
-export function clubSeasonLabel(tournamentSlug: string, season: string, european: boolean): string {
-  if (tournamentSlug === "uefa-champions-league") return wikipediaSeasonLabel(season);
+export function clubSeasonLabels(tournamentSlug: string, season: string, european: boolean): string[] {
+  if (tournamentSlug === "uefa-champions-league") return [wikipediaSeasonLabel(season)];
   const year = yearOf(season);
-  if (!european) return String(year);
-  if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos") return europeanSeason(year);
-  if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-32-equipos") return europeanSeason(year - 1);
+  if (!european) return [String(year), europeanSeason(year - 1), europeanSeason(year)];
+  if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos") return [europeanSeason(year)];
+  if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-32-equipos") return [europeanSeason(year - 1)];
   throw new Error(`No sé qué temporada de club corresponde a ${tournamentSlug}`);
 }
 

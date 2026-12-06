@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { parseChampionsMarkdown, parseClubsMarkdown, parseCountriesMarkdown } from "../lib/seed/champions.ts";
 import { parseCsv, parsePlayersCsv, toCsv, type PlayerCsvRow } from "../lib/seed/players.ts";
 import {
-  clubSeasonLabel,
+  clubSeasonLabels,
   displayNameFromTitle,
   englishTeamNames,
   extractClubSquad,
@@ -87,12 +87,16 @@ async function wikitext(title: string, lang = "en"): Promise<Page | null> {
   return page && !page.missing && text ? { title: page.title, text, lang } : null;
 }
 
+/** Espacios de nombres donde buscar: artículos y, en es/pt, los "Anexo:" (ahí están muchas temporadas). */
+const SEARCH_NAMESPACES: Record<string, string> = { en: "0", es: "0|104", pt: "0|102" };
+
 async function search(query: string, lang = "en"): Promise<string[]> {
   const data = await wiki<{ query?: { search?: Array<{ title: string }> } }>({
     action: "query",
     list: "search",
     srsearch: query,
     srlimit: "10",
+    srnamespace: SEARCH_NAMESPACES[lang] ?? "0",
   }, lang);
   return (data.query?.search ?? []).map((r) => r.title);
 }
@@ -279,15 +283,16 @@ const clubWords = (title: string) =>
     .filter((w) => w.length > 3 && !/^(club|f\.?c|clube|sport|atlético|athletic|futebol|fútbol|football|regatas|esporte|sociedade|esportiva)$/i.test(w));
 
 /** Temporada del club en Wikipedia en español o portugués ("Temporada 2018 del Club Atlético River Plate"). */
-async function localSeasonPage(article: string, lang: string, season: string): Promise<Page | null> {
+async function localSeasonPage(article: string, lang: string, labels: string[]): Promise<Page | null> {
   const key = `${lang}|${article}`;
   if (!clubLocalTitles.has(key)) clubLocalTitles.set(key, await langlink(article, lang));
   const local = clubLocalTitles.get(key);
   if (!local) return null;
-  const years = season.match(/\d{4}/g) ?? [];
+  // "1999–2000" en inglés es "1999-2000" o "1999-00" en es/pt: alcanza con que esté el primer año.
+  const firstYears = [...new Set(labels.map((l) => l.slice(0, 4)))];
   const words = clubWords(local);
-  const hits = (await search(`intitle:temporada ${years[0]} ${local}`, lang)).filter(
-    (t) => /temporada/i.test(t) && years.some((y) => t.includes(y)) && words.some((w) => t.includes(w)),
+  const hits = (await search(`intitle:temporada ${labels[0].slice(0, 4)} ${local}`, lang)).filter(
+    (t) => /temporada/i.test(t) && firstYears.some((y) => t.includes(y)) && words.some((w) => t.includes(w)),
   );
   for (const title of hits.slice(0, 3)) {
     const page = await wikitext(title, lang);
@@ -310,7 +315,7 @@ async function clubSquad(job: Job): Promise<Outcome> {
     };
   }
   const european = countries.find((c) => c.code === club.country_code)?.confederation === "UEFA";
-  const label = clubSeasonLabel(job.tournament, job.season, european);
+  const labels = clubSeasonLabels(job.tournament, job.season, european);
   const override = pageOverrides.get(`${job.tournament}|${job.season}`);
 
   let canonical = clubTitleCache.get(article);
@@ -319,24 +324,41 @@ async function clubSquad(job: Job): Promise<Outcome> {
     clubTitleCache.set(article, canonical);
   }
   let how = override ? "elegida a mano" : "directa";
-  let page = await firstExisting(
-    override ? [override] : [...new Set([`${label} ${canonical} season`, `${label} ${article} season`])],
-  );
+  let page: Page | null = null;
+  if (override) page = await firstExisting([override]);
+  else {
+    // La primera temporada candidata que exista y tenga plantel; si ninguna tiene, la primera que exista.
+    for (const label of labels) {
+      for (const title of new Set([`${label} ${canonical} season`, `${label} ${article} season`])) {
+        const candidate = await wikitext(title);
+        if (!candidate) continue;
+        page ??= candidate;
+        if (extractClubSquad(candidate.text).players.length) {
+          page = candidate;
+          break;
+        }
+      }
+      if (page && extractClubSquad(page.text).players.length) break;
+    }
+  }
   if (!page && !override) {
     const words = clubWords(canonical);
-    const hits = (await search(`intitle:season "${label}" ${canonical}`)).filter(
-      (t) => t.startsWith(`${label} `) && t.endsWith(" season") && words.some((w) => t.includes(w)),
-    );
-    if (hits[0]) {
-      page = await wikitext(hits[0]);
-      how = "búsqueda";
+    for (const label of labels) {
+      const hits = (await search(`intitle:season "${label}" ${canonical}`)).filter(
+        (t) => t.startsWith(`${label} `) && t.endsWith(" season") && words.some((w) => t.includes(w)),
+      );
+      if (hits[0]) {
+        page = await wikitext(hits[0]);
+        how = "búsqueda";
+        break;
+      }
     }
   }
   let squad = page ? extractClubSquad(page.text) : { players: [], from: null };
   // Sin plantel en inglés: la temporada del club en Wikipedia en español o portugués.
   if (!squad.players.length && !override) {
     for (const lang of ["es", "pt"]) {
-      const local = await localSeasonPage(canonical, lang, label);
+      const local = await localSeasonPage(canonical, lang, labels);
       if (local) {
         page = local;
         squad = extractClubSquad(local.text);
@@ -346,7 +368,7 @@ async function clubSquad(job: Job): Promise<Outcome> {
     }
   }
   if (!page) {
-    return { ...job, page: null, lang: "en", how, players: [], problem: `No encontré "${label} ${canonical} season" (ni en es/pt)` };
+    return { ...job, page: null, lang: "en", how, players: [], problem: `No encontré "${labels[0]} ${canonical} season" (ni en es/pt)` };
   }
   const { players, from } = squad;
   if (from) how += ` · ${from}`;

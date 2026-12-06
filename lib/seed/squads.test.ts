@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clubSeasonLabel,
+  clubSeasonLabels,
   displayNameFromTitle,
   extractClubSquad,
   extractNationalSquad,
@@ -195,6 +195,26 @@ describe("extractTablePlayers / extractClubSquad con tablas", () => {
     ]);
   });
 
+  it("usa la columna del nombre cuando la tabla la tiene", () => {
+    const page = `
+==First-team squad==
+{| class="wikitable"
+! scope="col" | No. !! Pos. !! scope="col" | Player !! Nat. !! Signed from
+|-
+| 1 || GK || [[Alisson Becker|Alisson]] || {{flagicon|BRA}} || [[AS Roma|Roma]]
+|-
+| 4 || DF || style="text-align:left" | [[Virgil van Dijk]] || {{flagicon|NED}} || [[Southampton F.C.|Southampton]]
+|-
+! colspan="5" | Out on loan
+|-
+| 9 || FW || [[Prestado Tres]] || {{flagicon|ARG}} || Academia
+|}`;
+    expect(extractClubSquad(page).players).toEqual([
+      { name: "Alisson", link: "Alisson Becker", birth: null, nat: "BRA" },
+      { name: "Virgil van Dijk", link: "Virgil van Dijk", birth: null, nat: "NED" },
+    ]);
+  });
+
   it("devuelve vacío si no hay nada", () => {
     expect(extractClubSquad("== Historia ==\nTexto")).toEqual({ players: [], from: null });
   });
@@ -218,12 +238,12 @@ describe("títulos de página", () => {
     expect(wikipediaSeasonLabel("1960")).toBe("1960");
   });
 
-  it("temporada del club según el torneo", () => {
-    expect(clubSeasonLabel("uefa-champions-league", "2023-24", true)).toBe("2023–24");
-    expect(clubSeasonLabel("copa-libertadores", "1978", false)).toBe("1978");
-    expect(clubSeasonLabel("copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos", "2020", true)).toBe("2020–21");
-    expect(clubSeasonLabel("copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos", "2012", false)).toBe("2012");
-    expect(clubSeasonLabel("copa-mundial-de-clubes-de-la-fifa-32-equipos", "2025", true)).toBe("2024–25");
+  it("temporadas del club según el torneo", () => {
+    expect(clubSeasonLabels("uefa-champions-league", "2023-24", true)).toEqual(["2023–24"]);
+    expect(clubSeasonLabels("copa-libertadores", "2000", false)).toEqual(["2000", "1999–2000", "2000–01"]);
+    expect(clubSeasonLabels("copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos", "2020", true)).toEqual(["2020–21"]);
+    expect(clubSeasonLabels("copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos", "2012", false)[0]).toBe("2012");
+    expect(clubSeasonLabels("copa-mundial-de-clubes-de-la-fifa-32-equipos", "2025", true)).toEqual(["2024–25"]);
   });
 
   it("páginas de planteles de selecciones", () => {
