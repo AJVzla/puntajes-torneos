@@ -33,10 +33,16 @@ Wikipedia en inglés los planteles campeones y escribe:
 | `champions` | `champions.csv` | página de temporada del campeón ("2023–24 Real Madrid CF season") |
 | `libertadores` | `libertadores.csv` | página de temporada del campeón ("2018 Club Atlético River Plate season") |
 | `mundial-de-clubes` | `mundial-de-clubes.csv` | ídem; para los europeos, la temporada en curso cuando se jugó |
+| `liga-<país>` | `liga-<país>.csv` | temporada del campeón de liga ("1999–2000 Deportivo de La Coruña season"). Países: `argentina`, `brasil`, `espana`, `italia`, `inglaterra`, `francia`, `alemania`, `paises-bajos`, `portugal` |
 
 - Se puede pedir solo algunos grupos: `pnpm squads:download eurocopa champions`.
+- Sin grupos baja solo los internacionales. Las ligas son más de mil temporadas y tardan:
+  `pnpm squads:download ligas` (todas) o `pnpm squads:download liga-espana`.
+- En Argentina, el Apertura/Inicial busca la temporada que arranca ese año ("1998–99") y el
+  Clausura/Final la que termina; si no está, la del año. Antes de los años 90 casi no hay
+  páginas de temporada: esos títulos quedan sin plantel.
 - Los campeones salen de `docs/campeones/`. El artículo de Wikipedia de cada club está en
-  `fuentes/clubes-wikipedia.csv`.
+  `fuentes/clubes-wikipedia.csv` o, si no está ahí, en `docs/escudos-wikipedia.csv`.
 - En clubes cuenta el plantel de la temporada, sin las secciones de cedidos, juveniles,
   reservas ni transferencias. Se lee de las plantillas `{{Fs player}}` o, si la página no
   las usa, de la tabla del plantel; si tampoco hay, de la tabla de estadísticas (todos los
