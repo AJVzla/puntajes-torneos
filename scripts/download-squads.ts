@@ -28,6 +28,7 @@ import {
   extractFinalLineups,
   libertadoresFinalsPages,
   extractNationalSquad,
+  isValidDate,
   nationalSquadPages,
   type SquadPlayer,
 } from "../lib/seed/squads.ts";
@@ -258,7 +259,13 @@ const pageOverrides = new Map(
 
 const csvFiles = readdirSync(path("data/jugadores/")).filter((f) => f.endsWith(".csv"));
 const existingByFile = new Map(
-  csvFiles.map((f) => [f, parsePlayersCsv(readFileSync(path(`data/jugadores/${f}`), "utf8"), f)]),
+  csvFiles.map((f) => [
+    f,
+    // Fechas inválidas que hayan quedado de corridas anteriores ("1928-00-00") se descartan.
+    parsePlayersCsv(readFileSync(path(`data/jugadores/${f}`), "utf8"), f).map((r) =>
+      r.nacimiento && !isValidDate(r.nacimiento) ? { ...r, nacimiento: "" } : r,
+    ),
+  ]),
 );
 
 // ---------------------------------------------------------------------------

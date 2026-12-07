@@ -177,6 +177,14 @@ export function parseNameField(value: string): { name: string; link: string | nu
 
 const pad = (n: string) => n.padStart(2, "0");
 
+/** "1997-06-11" es una fecha real (no "1928-00-00" ni "1990-02-30"). */
+export function isValidDate(value: string): boolean {
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return date.getUTCFullYear() === Number(m[1]) && date.getUTCMonth() === Number(m[2]) - 1 && date.getUTCDate() === Number(m[3]);
+}
+
 /** {{birth date and age2|2024|6|14|1997|6|11}} o {{birth date and age|1997|6|11}} -> "1997-06-11" */
 export function parseBirthDate(value: string): string | null {
   for (const t of findTemplates(value)) {
@@ -185,7 +193,11 @@ export function parseBirthDate(value: string): string | null {
     else if (/^(birth date and age|birth date|bda|dob)$/.test(t.name)) parts = t.positional.slice(0, 3);
     if (!parts || parts.length < 3) continue;
     const [y, m, d] = parts.map((p) => p.trim());
-    if (/^\d{4}$/.test(y) && /^\d{1,2}$/.test(m) && /^\d{1,2}$/.test(d)) return `${y}-${pad(m)}-${pad(d)}`;
+    if (/^\d{4}$/.test(y) && /^\d{1,2}$/.test(m) && /^\d{1,2}$/.test(d)) {
+      const date = `${y}-${pad(m)}-${pad(d)}`;
+      // {{birth date|1928|0|0}}: solo el año. Sin día y mes no sirve como fecha.
+      if (isValidDate(date)) return date;
+    }
   }
   return null;
 }

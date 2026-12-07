@@ -8,6 +8,7 @@
  */
 import { normalizeSearch } from "../scoring/palmares.ts";
 import type { CountrySeed, EditionSeed } from "./champions.ts";
+import { isValidDate } from "./squads.ts";
 import { slugify, sqlValue } from "./tournaments.ts";
 
 export const PLAYER_CSV_COLUMNS = [
@@ -181,7 +182,7 @@ export function buildPlayersData(rows: PlayerCsvRow[], { countries, editions, te
     if (!row.jugador) throw new Error(`Falta el nombre del jugador en la ${where}`);
     if (!row.fuente) throw new Error(`Falta la fuente en la ${where}`);
     if (row.pais && !countryCodes.has(row.pais)) throw new Error(`País desconocido "${row.pais}" en la ${where}`);
-    if (row.nacimiento && !/^\d{4}-\d{2}-\d{2}$/.test(row.nacimiento)) {
+    if (row.nacimiento && !isValidDate(row.nacimiento)) {
       throw new Error(`Fecha de nacimiento inválida "${row.nacimiento}" en la ${where}`);
     }
 
@@ -236,19 +237,40 @@ function valuesList(rows: (string | number | boolean | null)[][]): string {
 export function buildPlayersSeedSql(data: ReturnType<typeof buildPlayersData>): string {
   const playerRows = data.players.map((p) => [p.slug, p.name, normalizeSearch(p.name), p.wikipedia, p.country_code, p.birth_date]);
   const entryRows = data.entries.map((e) => [e.tournament_slug, e.season_label, e.team_slug, e.player_slug, e.source]);
+  // Los slugs pueden cambiar entre corridas (aparece un homónimo y "didi" pasa a ser
+  // "didi-1928"), así que primero se liberan todos los slugs y después se reubica a cada
+  // jugador por su artículo de Wikipedia (o por nombre y nacimiento si no tiene).
   const playersSql = playerRows.length
-    ? `insert into public.player (slug, name, search, wikipedia, country_id, birth_date)
-select v.slug, v.name, v.search, v.wikipedia, c.id, v.birth_date::date
+    ? `drop table if exists seed_player;
+create temporary table seed_player as
+select v.slug, v.name, v.search, v.wikipedia, c.id as country_id, v.birth_date::date as birth_date
 from (values
 ${valuesList(playerRows)}
 ) as v(slug, name, search, wikipedia, country_code, birth_date)
-left join public.country c on c.code = v.country_code
-on conflict (slug) do update set
-  name       = excluded.name,
-  search     = excluded.search,
-  wikipedia  = excluded.wikipedia,
-  country_id = excluded.country_id,
-  birth_date = excluded.birth_date;`
+left join public.country c on c.code = v.country_code;
+
+update public.player set slug = '~' || id::text;
+
+update public.player p set
+  slug = s.slug, name = s.name, search = s.search, country_id = s.country_id, birth_date = s.birth_date
+from seed_player s
+where s.wikipedia is not null and p.wikipedia = s.wikipedia;
+
+update public.player p set
+  slug = s.slug, search = s.search, country_id = s.country_id
+from seed_player s
+where s.wikipedia is null and p.wikipedia is null and p.slug like '~%'
+  and p.name = s.name and p.birth_date is not distinct from s.birth_date;
+
+insert into public.player (slug, name, search, wikipedia, country_id, birth_date)
+select s.slug, s.name, s.search, s.wikipedia, s.country_id, s.birth_date
+from seed_player s
+where not exists (select 1 from public.player p where p.slug = s.slug);
+
+-- Los que ya no figuran en ningún CSV (sus títulos se borran en cascada).
+delete from public.player where slug like '~%';
+
+drop table seed_player;`
     : "-- Sin jugadores.";
   const entriesSql = entryRows.length
     ? `create temporary table seed_edition_player as

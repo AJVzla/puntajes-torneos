@@ -88,6 +88,7 @@ describe("parseBirthDate", () => {
     ["{{birth date and age2|2024|6|14|1997|6|11}}", "1997-06-11"],
     ["{{Birth date and age|1940|10|23|df=y}}", "1940-10-23"],
     ["{{birth date|1940|10|23}}", "1940-10-23"],
+    ["{{birth date|1928|0|0}}", null],
     ["24", null],
   ])("%s", (value, expected) => {
     expect(parseBirthDate(value)).toBe(expected);
