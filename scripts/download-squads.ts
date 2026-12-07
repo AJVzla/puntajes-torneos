@@ -13,7 +13,9 @@
  * Al final escribe squads-revision.html (en la raíz, no se commitea) para revisar
  * qué página se usó en cada título y cuántos jugadores salieron.
  *
- * Uso: pnpm squads:download [eurocopa copa-america mundial champions libertadores mundial-de-clubes] [--sin-cache]
+ * Uso: pnpm squads:download [eurocopa copa-america mundial champions libertadores mundial-de-clubes
+ *        ligas liga-espana liga-argentina ...] [--sin-cache]
+ * Sin grupos baja los internacionales (las ligas tardan mucho: se piden aparte).
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,6 +30,7 @@ import {
   extractFinalLineups,
   libertadoresFinalsPages,
   extractNationalSquad,
+  LEAGUE_TOURNAMENTS,
   isValidDate,
   nationalSquadPages,
   type SquadPlayer,
@@ -51,7 +54,16 @@ const GROUPS: Record<string, { file: string; tournaments: string[]; kind: "natio
     tournaments: ["copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos", "copa-mundial-de-clubes-de-la-fifa-32-equipos"],
     kind: "club",
   },
+  // Ligas: un CSV por país ("liga-espana"...). "ligas" pide todas.
+  ...Object.fromEntries(
+    Object.entries(LEAGUE_TOURNAMENTS).map(([country, tournaments]) => [
+      `liga-${country}`,
+      { file: `liga-${country}.csv`, tournaments: [...tournaments], kind: "club" as const },
+    ]),
+  ),
 };
+/** Atajos: un nombre que pide varios grupos. */
+const ALIASES: Record<string, string[]> = { ligas: Object.keys(LEAGUE_TOURNAMENTS).map((c) => `liga-${c}`) };
 
 // ---------------------------------------------------------------------------
 // Wikipedia y Wikidata
@@ -244,9 +256,14 @@ const champions = new Map(
     .flatMap((f) => parseChampionsMarkdown(readFileSync(path(`docs/campeones/${f}`), "utf8")))
     .map((t) => [t.slug, t.rows]),
 );
-const clubArticles = new Map(
-  parseCsv(readFileSync(path("data/jugadores/fuentes/clubes-wikipedia.csv"), "utf8")).map((r) => [r.club, r.wikipedia]),
-);
+// Artículo en inglés de cada club: fuentes/clubes-wikipedia.csv y, si no está ahí, el de
+// docs/escudos-wikipedia.csv (solo los "en:"; los demás no tienen temporadas en inglés).
+const clubArticles = new Map([
+  ...parseCsv(readFileSync(path("docs/escudos-wikipedia.csv"), "utf8")).flatMap((r) =>
+    r.wikipedia.startsWith("en:") ? [[r.club, r.wikipedia.slice(3)] as [string, string]] : [],
+  ),
+  ...parseCsv(readFileSync(path("data/jugadores/fuentes/clubes-wikipedia.csv"), "utf8")).map((r) => [r.club, r.wikipedia] as [string, string]),
+]);
 /**
  * Página elegida a mano para un título, cuando la automática falla: torneo,temporada,pagina.
  * La página puede llevar el idioma adelante ("es:Temporada 2018 del Club Atlético River Plate").
@@ -590,11 +607,14 @@ ${body}`;
 
 // ---------------------------------------------------------------------------
 
-const requested = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const requested = process.argv
+  .slice(2)
+  .filter((a) => !a.startsWith("--"))
+  .flatMap((a) => ALIASES[a] ?? [a]);
 for (const name of requested) {
-  if (!GROUPS[name]) throw new Error(`Grupo desconocido: ${name}. Opciones: ${Object.keys(GROUPS).join(", ")}`);
+  if (!GROUPS[name]) throw new Error(`Grupo desconocido: ${name}. Opciones: ${[...Object.keys(GROUPS), ...Object.keys(ALIASES)].join(", ")}`);
 }
-const groups = requested.length ? requested : Object.keys(GROUPS);
+const groups = requested.length ? requested : Object.keys(GROUPS).filter((g) => !g.startsWith("liga-"));
 const report: Array<{ group: string; outcomes: Outcome[]; rows: PlayerCsvRow[] }> = [];
 
 for (const group of groups) {

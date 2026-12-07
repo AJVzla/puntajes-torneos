@@ -250,6 +250,21 @@ describe("títulos de página", () => {
     expect(clubSeasonLabels("copa-mundial-de-clubes-de-la-fifa-32-equipos", "2025", true)).toEqual(["2024–25"]);
   });
 
+  it("temporadas de liga", () => {
+    expect(clubSeasonLabels("laliga-esp", "1999-00", true)).toEqual(["1999–2000"]);
+    expect(clubSeasonLabels("premier-league-eng", "2025-26", true)).toEqual(["2025–26"]);
+    expect(clubSeasonLabels("serie-a-ita", "1898", true)).toEqual(["1897–98", "1898"]);
+    expect(clubSeasonLabels("campeonato-brasileno-serie-a-bra", "2019", false)[0]).toBe("2019");
+    const historicos = "primera-division-campeonatos-historicos-arg";
+    expect(clubSeasonLabels(historicos, "Apertura 1998", false)).toEqual(["1998–99", "1998"]);
+    expect(clubSeasonLabels(historicos, "Clausura 1999", false)).toEqual(["1998–99", "1999"]);
+    expect(clubSeasonLabels(historicos, "Final 2013", false)).toEqual(["2012–13", "2013"]);
+    expect(clubSeasonLabels(historicos, "Superfinal 2012-13", false)).toEqual(["2012–13"]);
+    expect(clubSeasonLabels(historicos, "Metropolitano 1976", false)[0]).toBe("1976");
+    expect(clubSeasonLabels(historicos, "2016-17", false)).toEqual(["2016–17"]);
+    expect(clubSeasonLabels("torneo-apertura-arg", "2025", false)[0]).toBe("2025");
+  });
+
   it("páginas de planteles de selecciones", () => {
     expect(nationalSquadPages("eurocopa", "1964")[0]).toBe("UEFA Euro 1964 squads");
     expect(nationalSquadPages("copa-america", "2016")).toEqual(["Copa América Centenario squads"]);

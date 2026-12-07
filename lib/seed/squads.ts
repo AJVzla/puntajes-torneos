@@ -493,6 +493,35 @@ export function wikipediaSeasonLabel(season: string): string {
 
 const europeanSeason = (startYear: number) => wikipediaSeasonLabel(`${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`);
 
+/** Ligas de los 9 países: el plantel campeón es el de la temporada del club. */
+export const LEAGUE_TOURNAMENTS = {
+  argentina: ["primera-division-campeonatos-historicos-arg", "torneo-apertura-arg", "torneo-clausura-arg", "campeon-de-liga-arg"],
+  brasil: ["campeonato-brasileno-serie-a-bra"],
+  espana: ["laliga-esp"],
+  italia: ["serie-a-ita"],
+  inglaterra: ["premier-league-eng"],
+  francia: ["ligue-1-fra"],
+  alemania: ["bundesliga-ger"],
+  "paises-bajos": ["eredivisie-ned"],
+  portugal: ["primeira-liga-por"],
+} as const;
+
+const LEAGUES: ReadonlySet<string> = new Set(Object.values(LEAGUE_TOURNAMENTS).flat());
+
+/** Temporada de la liga como la nombra Wikipedia, en orden de preferencia. */
+function leagueSeasonLabels(season: string, european: boolean): string[] {
+  if (/^\d{4}-(\d{2}|\d{4})$/.test(season)) return [wikipediaSeasonLabel(season)];
+  const superfinal = season.match(/(\d{4}-\d{2})$/);
+  if (superfinal) return [wikipediaSeasonLabel(superfinal[1])];
+  const year = yearOf(season);
+  // Ligas europeas de un solo año (Italia 1898, Alemania 1903...): terminaban ese año.
+  if (european) return [europeanSeason(year - 1), String(year)];
+  // Argentina 1991-2014: el Apertura/Inicial abría la temporada y el Clausura/Final la cerraba.
+  if (/^(Apertura|Inicial)\b/.test(season)) return [europeanSeason(year), String(year)];
+  if (/^(Clausura|Final)\b/.test(season)) return [europeanSeason(year - 1), String(year)];
+  return [String(year), europeanSeason(year - 1), europeanSeason(year)];
+}
+
 /**
  * Temporadas del club (como las nombra Wikipedia), en orden de preferencia, en las que ganó el título.
  * - Europeos: una sola. Champions: la misma temporada. Mundial de Clubes de 7 equipos
@@ -500,9 +529,11 @@ const europeanSeason = (startYear: number) => wikipediaSeasonLabel(`${startYear}
  *   (junio-julio): la que termina ese año.
  * - Sudamericanos: el año, pero hubo épocas de temporadas de dos años (Argentina
  *   1999–2000...), así que también la que termina y la que empieza ese año.
+ * - Ligas: ver leagueSeasonLabels.
  */
 export function clubSeasonLabels(tournamentSlug: string, season: string, european: boolean): string[] {
   if (tournamentSlug === "uefa-champions-league") return [wikipediaSeasonLabel(season)];
+  if (LEAGUES.has(tournamentSlug)) return leagueSeasonLabels(season, european);
   const year = yearOf(season);
   if (!european) return [String(year), europeanSeason(year - 1), europeanSeason(year)];
   if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos") return [europeanSeason(year)];
