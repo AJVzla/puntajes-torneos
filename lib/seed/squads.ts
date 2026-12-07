@@ -253,6 +253,9 @@ const NOT_PLAYER_LINK =
 
 type TablePlayers = { players: SquadPlayer[]; tables: number };
 
+/** Filas de título del cuerpo técnico dentro de una tabla ("Manager:"): lo que sigue no son jugadores. */
+const STAFF_ROW = /(^|[^\p{L}])(manager|head coach|coach|entrenador|director técnico|técnico|treinador)(?![\p{L}])/iu;
+
 /** Separa por `sep` ("||" o "!!") sin cortar dentro de links o plantillas. */
 function splitTop(text: string, seps: string[]): string[] {
   const parts: string[] = [];
@@ -320,7 +323,7 @@ export function extractTablePlayers(text: string): TablePlayers {
       const { cells, header } = tableCells(row);
       // Una fila de título a lo ancho ("Out on loan", "Cedidos") corta hasta el próximo título.
       if (cells.length === 1 && (header || /colspan/i.test(row))) {
-        skipping = NOT_SQUAD.test(plainText(cells[0]));
+        skipping = NOT_SQUAD.test(plainText(cells[0])) || STAFF_ROW.test(plainText(cells[0]));
         continue;
       }
       if (skipping) continue;
@@ -502,3 +505,64 @@ export const CLUB_SQUAD_TOURNAMENTS = [
   "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos",
   "copa-mundial-de-clubes-de-la-fifa-32-equipos",
 ] as const;
+
+// ---------------------------------------------------------------------------
+// Jugadores de las finales (cuando no hay plantel de la temporada)
+
+/** Tablas que no tienen otras tablas adentro (las de las formaciones están anidadas). */
+export function innerTables(text: string): Array<{ start: number; text: string }> {
+  const result: Array<{ start: number; text: string }> = [];
+  const stack: Array<{ start: number; nested: boolean }> = [];
+  const re = /^[ \t]*(\{\||\|\})/gm;
+  for (const m of text.matchAll(re)) {
+    if (m[1] === "{|") {
+      if (stack.length) stack[stack.length - 1].nested = true;
+      stack.push({ start: m.index ?? 0, nested: false });
+    } else {
+      const open = stack.pop();
+      if (open && !open.nested) result.push({ start: open.start, text: text.slice(open.start, (m.index ?? 0) + m[0].length) });
+    }
+  }
+  return result;
+}
+
+const MATCH_BOX = /^football ?box( collapsible)?$/;
+const LINEUP_ROW = /(^|\n)\|\s*(GK|DF|MF|FW)\s*\|/;
+
+/**
+ * Jugadores del campeón en las formaciones de las finales: en cada partido
+ * ({{football box}}), la primera tabla de formación es la del local (team1) y la
+ * segunda la del visitante (team2). Se juntan todos los partidos. `isChampion`
+ * dice si el texto de team1/team2 es el campeón. Devuelve null si la página no
+ * tiene formaciones que se puedan leer.
+ */
+export function extractFinalLineups(wikitext: string, isChampion: (team: string) => boolean): SquadPlayer[] | null {
+  const text = stripNoise(wikitext);
+  const boxes = findTemplates(text).filter((t) => MATCH_BOX.test(t.name) && t.params.team1 && t.params.team2);
+  if (!boxes.length) return null;
+  const players: SquadPlayer[] = [];
+  let found = false;
+  boxes.forEach((box, i) => {
+    const side = isChampion(box.params.team1) ? 0 : isChampion(box.params.team2) ? 1 : -1;
+    if (side < 0) return;
+    const end = boxes[i + 1]?.start ?? text.length;
+    const lineups = innerTables(text.slice(box.start, end)).filter((t) => LINEUP_ROW.test(t.text));
+    const table = lineups[side];
+    if (!table) return;
+    found = true;
+    players.push(...extractTablePlayers(table.text).players);
+  });
+  return found ? dedupe(players) : null;
+}
+
+/** Páginas candidatas con las finales de la Libertadores de un año. */
+export function libertadoresFinalsPages(season: string): string[] {
+  const year = yearOf(season);
+  return [
+    `${year} Copa Libertadores finals`,
+    `${year} Copa Libertadores Finals`,
+    `${year} Copa Libertadores final`,
+    `${year} Copa Libertadores Final`,
+    `${year} Copa Libertadores`,
+  ];
+}

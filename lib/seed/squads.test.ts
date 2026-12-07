@@ -3,6 +3,9 @@ import {
   clubSeasonLabels,
   displayNameFromTitle,
   extractClubSquad,
+  extractFinalLineups,
+  innerTables,
+  libertadoresFinalsPages,
   extractNationalSquad,
   findTemplates,
   nationalSquadPages,
@@ -255,5 +258,96 @@ describe("títulos de página", () => {
 
   it("nombre para mostrar desde el título", () => {
     expect(displayNameFromTitle("Marcelo (footballer, born 1988)")).toBe("Marcelo");
+  });
+});
+
+const FINALS = `
+===First leg===
+{{Football box
+|date=6 September 1978
+|team1=[[Deportivo Cali]] {{flagicon|COL}}
+|score=0–0
+|team2={{flagicon|ARG}} [[Boca Juniors]]
+}}
+{| width=92%
+|-
+|{{Football kit|pattern_la=}}
+|}
+{| width="100%"
+|valign="top" width="40%"|
+{| style="font-size:90%" cellspacing="0" cellpadding="0"
+|colspan="4"|
+|-
+!width=25| !!width=25|
+|-
+|GK ||'''1''' ||{{flagicon|COL}} [[Pedro Zape]]
+|-
+|FW ||'''9''' ||{{flagicon|ARG}} [[Alberto Benítez]]
+|-
+|colspan=3|'''Manager:'''
+|-
+|colspan=4|{{flagicon|ARG}} [[Carlos Bilardo]]
+|}
+|valign="top" width="50%"|
+{| style="font-size:90%; margin:auto" cellspacing="0" cellpadding="0"
+|colspan="4"|
+|-
+!width=25| !!width=25|
+|-
+|GK ||'''1''' ||{{flagicon|ARG}} [[Hugo Gatti]]
+|-
+|DF ||'''2''' ||{{flagicon|ARG}} [[Vicente Pernía]] ([[Captain (association football)|c]])
+|-
+|colspan=3|'''Substitutes:'''
+|-
+|MF ||'''14''' ||{{flagicon|ARG}} [[Ernesto Mastrángelo]] || {{suboff|70}}
+|-
+|colspan=3|'''Manager:'''
+|-
+|colspan=4|{{flagicon|ARG}} [[Juan Carlos Lorenzo]]
+|}
+|}
+===Second leg===
+{{Football box
+|team1={{flagicon|ARG}} [[Boca Juniors]]
+|team2=[[Deportivo Cali]] {{flagicon|COL}}
+}}
+{| width="100%"
+|valign="top"|
+{| style="font-size:90%"
+|GK ||'''1''' ||{{flagicon|ARG}} [[Hugo Gatti]]
+|-
+|MF ||'''8''' ||{{flagicon|ARG}} [[Jorge Ribolzi]]
+|}
+|valign="top"|
+{| style="font-size:90%"
+|GK ||'''1''' ||{{flagicon|COL}} [[Pedro Zape]]
+|}
+|}
+`;
+
+describe("extractFinalLineups", () => {
+  const isBoca = (team: string) => team.includes("Boca Juniors");
+
+  it("junta los jugadores del campeón en todos los partidos, sin el técnico", () => {
+    expect(extractFinalLineups(FINALS, isBoca)?.map((p) => p.name)).toEqual([
+      "Hugo Gatti",
+      "Vicente Pernía",
+      "Ernesto Mastrángelo",
+      "Jorge Ribolzi",
+    ]);
+  });
+
+  it("null si no hay partidos o el campeón no jugó", () => {
+    expect(extractFinalLineups("== Final ==\nTexto", isBoca)).toBeNull();
+    expect(extractFinalLineups(FINALS, (t) => t.includes("River"))).toBeNull();
+  });
+
+  it("innerTables devuelve solo las tablas sin tablas adentro", () => {
+    expect(innerTables("{|\n|a\n{|\n|b\n|}\n|}\n{|\n|c\n|}").map((t) => t.text)).toEqual(["{|\n|b\n|}", "{|\n|c\n|}"]);
+  });
+
+  it("páginas de las finales", () => {
+    expect(libertadoresFinalsPages("1978")[0]).toBe("1978 Copa Libertadores finals");
   });
 });

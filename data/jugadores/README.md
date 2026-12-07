@@ -43,6 +43,10 @@ Wikipedia en inglés los planteles campeones y escribe:
   que jugaron: la revisión lo marca para mirarlo).
 - Si la temporada no está en Wikipedia en inglés, se busca en español y en portugués. Los
   jugadores se llevan a su artículo en inglés vía Wikidata.
+- Libertadores sin plantel en ninguna Wikipedia (sobre todo de los 60 a los 80): se
+  cargan los jugadores de las finales (titulares y suplentes de la página "… Copa
+  Libertadores finals"). Es la excepción al criterio de plantel completo, decidida para
+  no dejar esos títulos vacíos; la revisión lo marca como "jugadores de las finales".
 - La fecha de nacimiento sale de Wikidata (o de la página). Un jugador que ya figura en
   otro CSV conserva su nombre, fecha y país, así sale igual en todos lados.
 - Si un título no sale (o sale con la página equivocada), anotá la página correcta en
