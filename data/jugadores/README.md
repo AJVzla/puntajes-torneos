@@ -1,7 +1,7 @@
 # Jugadores campeones
 
 Cada `.csv` de esta carpeta lista jugadores que integraron un plantel campeón.
-`pnpm db:seed:generate` los convierte en `supabase/seed/04_jugadores.sql`.
+`pnpm db:seed:generate` los convierte en `supabase/seed/04*_jugadores_*.sql` (en partes de hasta 200 KB, porque la API de Supabase rechaza consultas grandes con un error 413).
 
 ## Formato
 

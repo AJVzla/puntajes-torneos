@@ -225,67 +225,127 @@ export function buildPlayersData(rows: PlayerCsvRow[], { countries, editions, te
   };
 }
 
-function valuesList(rows: (string | number | boolean | null)[][]): string {
-  return rows.map((r) => `  (${r.map(sqlValue).join(", ")})`).join(",\n");
+/** Tope por archivo: la API de Supabase rechaza consultas grandes (413) y `db query` manda el archivo entero. */
+export const SEED_FILE_MAX_BYTES = 200_000;
+
+/** Parte filas en INSERTs de a lo sumo `maxBytes` cada uno. */
+function chunkedInserts(table: string, columns: string, rows: (string | number | boolean | null)[][], maxBytes: number): string[] {
+  const head = `insert into ${table} (${columns}) values\n`;
+  const result: string[] = [];
+  let current: string[] = [];
+  let size = head.length;
+  for (const r of rows) {
+    const line = `  (${r.map(sqlValue).join(", ")})`;
+    const bytes = Buffer.byteLength(line, "utf8") + 2;
+    if (current.length && size + bytes > maxBytes) {
+      result.push(`${head}${current.join(",\n")};\n`);
+      current = [];
+      size = head.length;
+    }
+    current.push(line);
+    size += bytes;
+  }
+  if (current.length) result.push(`${head}${current.join(",\n")};\n`);
+  return result;
 }
 
+const HEADER = "-- GENERADO por `pnpm db:seed:generate` a partir de data/jugadores/*.csv. No editar a mano.";
+
 /**
- * SQL idempotente. Para cada torneo que aparece en los CSV, los CSV son la
- * fuente de verdad de sus planteles: lo que ya no figura se borra. Los
- * jugadores que quedan sin ningún título también se borran.
+ * SQL idempotente, en varios archivos para no pasar el tope de tamaño de la API:
+ * - 04a: crea las tablas de paso en el esquema seed_tmp (tablas comunes, no temporales:
+ *   cada `db query` es una conexión nueva).
+ * - 04b_NNN: cargan las filas de los CSV en esas tablas, un INSERT por archivo.
+ * - 04c: aplica todo y borra seed_tmp. Para cada torneo que aparece en los CSV, los CSV
+ *   son la fuente de verdad de sus planteles: lo que ya no figura se borra. Los
+ *   jugadores que quedan sin ningún título también se borran.
+ * Se corren en orden alfabético (`pnpm db:seed`).
  */
-export function buildPlayersSeedSql(data: ReturnType<typeof buildPlayersData>): string {
+export function buildPlayersSeedFiles(
+  data: ReturnType<typeof buildPlayersData>,
+  maxBytes = SEED_FILE_MAX_BYTES,
+): Array<{ name: string; sql: string }> {
   const playerRows = data.players.map((p) => [p.slug, p.name, normalizeSearch(p.name), p.wikipedia, p.country_code, p.birth_date]);
   const entryRows = data.entries.map((e) => [e.tournament_slug, e.season_label, e.team_slug, e.player_slug, e.source]);
+  const inserts = [
+    ...chunkedInserts("seed_tmp.player", "slug, name, search, wikipedia, country_code, birth_date", playerRows, maxBytes),
+    ...chunkedInserts("seed_tmp.edition_player", "tournament_slug, season_label, team_slug, player_slug, source", entryRows, maxBytes),
+  ];
+
+  const start = `${HEADER}
+-- ${data.players.length} jugadores, ${data.entries.length} títulos de jugador (${data.tournamentSlugs.length} torneos), en ${inserts.length} partes.
+-- Paso 1: tablas de paso. Va en un bloque DO porque \`db query\` corre un solo comando.
+do $seed$
+begin
+  drop schema if exists seed_tmp cascade;
+  create schema seed_tmp;
+  revoke all on schema seed_tmp from public;
+  create table seed_tmp.player (slug text, name text, search text, wikipedia text, country_code text, birth_date date);
+  create table seed_tmp.edition_player (tournament_slug text, season_label text, team_slug text, player_slug text, source text);
+end
+$seed$;
+`;
+
   // Los slugs pueden cambiar entre corridas (aparece un homónimo y "didi" pasa a ser
   // "didi-1928"), así que primero se liberan todos los slugs y después se reubica a cada
   // jugador por su artículo de Wikipedia (o por nombre y nacimiento si no tiene).
-  const playersSql = playerRows.length
-    ? `drop table if exists seed_player;
-create temporary table seed_player as
-select v.slug, v.name, v.search, v.wikipedia, c.id as country_id, v.birth_date::date as birth_date
-from (values
-${valuesList(playerRows)}
-) as v(slug, name, search, wikipedia, country_code, birth_date)
+  const apply = `${HEADER}
+-- Paso 3: aplica lo cargado en seed_tmp y lo borra.
+do $seed$
+declare
+  expected int;
+  found int;
+begin
+
+create temporary table seed_player on commit drop as
+select v.slug, v.name, v.search, v.wikipedia, c.id as country_id, v.birth_date
+from seed_tmp.player v
 left join public.country c on c.code = v.country_code;
 
-update public.player set slug = '~' || id::text;
+select count(*) into found from seed_player;
+if found <> ${playerRows.length} then
+  raise exception 'Seed de jugadores: hay % de ${playerRows.length} jugadores cargados (¿se cortó a mitad de camino? volvé a correr pnpm db:seed)', found;
+end if;
 
-update public.player p set
-  slug = s.slug, name = s.name, search = s.search, country_id = s.country_id, birth_date = s.birth_date
-from seed_player s
-where s.wikipedia is not null and p.wikipedia = s.wikipedia;
+if found > 0 then
+  update public.player set slug = '~' || id::text;
 
-update public.player p set
-  slug = s.slug, search = s.search, country_id = s.country_id
-from seed_player s
-where s.wikipedia is null and p.wikipedia is null and p.slug like '~%'
-  and p.name = s.name and p.birth_date is not distinct from s.birth_date;
+  update public.player p set
+    slug = s.slug, name = s.name, search = s.search, country_id = s.country_id, birth_date = s.birth_date
+  from seed_player s
+  where s.wikipedia is not null and p.wikipedia = s.wikipedia;
 
-insert into public.player (slug, name, search, wikipedia, country_id, birth_date)
-select s.slug, s.name, s.search, s.wikipedia, s.country_id, s.birth_date
-from seed_player s
-where not exists (select 1 from public.player p where p.slug = s.slug);
+  update public.player p set
+    slug = s.slug, search = s.search, country_id = s.country_id
+  from seed_player s
+  where s.wikipedia is null and p.wikipedia is null and p.slug like '~%'
+    and p.name = s.name and p.birth_date is not distinct from s.birth_date;
 
--- Los que ya no figuran en ningún CSV (sus títulos se borran en cascada).
-delete from public.player where slug like '~%';
+  insert into public.player (slug, name, search, wikipedia, country_id, birth_date)
+  select s.slug, s.name, s.search, s.wikipedia, s.country_id, s.birth_date
+  from seed_player s
+  where not exists (select 1 from public.player p where p.slug = s.slug);
 
-drop table seed_player;`
-    : "-- Sin jugadores.";
-  const entriesSql = entryRows.length
-    ? `create temporary table seed_edition_player as
+  -- Los que ya no figuran en ningún CSV (sus títulos se borran en cascada).
+  delete from public.player where slug like '~%';
+end if;
+
+select count(*) into expected from seed_tmp.edition_player;
+if expected <> ${entryRows.length} then
+  raise exception 'Seed de jugadores: hay % de ${entryRows.length} títulos de jugador cargados (¿se cortó a mitad de camino? volvé a correr pnpm db:seed)', expected;
+end if;
+
+create temporary table seed_edition_player on commit drop as
 select e.id as edition_id, p.id as player_id, v.source
-from (values
-${valuesList(entryRows)}
-) as v(tournament_slug, season_label, team_slug, player_slug, source)
+from seed_tmp.edition_player v
 join public.tournament t on t.slug = v.tournament_slug
 join public.team tm      on tm.slug = v.team_slug
 join public.edition e    on e.tournament_id = t.id and e.season_label = v.season_label and e.champion_team_id = tm.id
 join public.player p     on p.slug = v.player_slug;
 
 select count(*) into found from seed_edition_player;
-if found <> ${entryRows.length} then
-  raise exception 'Seed de jugadores: % de ${entryRows.length} filas encontraron su edición (¿falta correr 03_campeones.sql?)', found;
+if found <> expected then
+  raise exception 'Seed de jugadores: % de % filas encontraron su edición (¿falta correr 03_campeones.sql?)', found, expected;
 end if;
 
 delete from public.edition_player ep
@@ -300,28 +360,23 @@ insert into public.edition_player (edition_id, player_id, source)
 select edition_id, player_id, source from seed_edition_player
 on conflict (edition_id, player_id) do update set source = excluded.source;
 
-drop table seed_edition_player;`
-    : "-- Sin planteles.";
-
-  return `-- GENERADO por \`pnpm db:seed:generate\` a partir de data/jugadores/*.csv. No editar a mano.
--- ${data.players.length} jugadores, ${data.entries.length} títulos de jugador (${data.tournamentSlugs.length} torneos).
--- Va en un solo bloque DO para poder correrlo con \`supabase db query -f\`.
-do $seed$
-declare
-  found int;
-begin
-
-${playersSql}
-
-drop table if exists seed_edition_player;
-${entriesSql}
-
 delete from public.player p
 where not exists (select 1 from public.edition_player ep where ep.player_id = p.id);
+
+drop schema seed_tmp cascade;
 
 end
 $seed$;
 `;
+
+  return [
+    { name: "04a_jugadores_inicio.sql", sql: start },
+    ...inserts.map((sql, i) => ({
+      name: `04b_jugadores_${String(i + 1).padStart(3, "0")}.sql`,
+      sql: `${HEADER}\n-- Paso 2: parte ${i + 1} de ${inserts.length}.\n${sql}`,
+    })),
+    { name: "04c_jugadores_aplicar.sql", sql: apply },
+  ];
 }
 
 function tournamentArray(slugs: string[]): string {

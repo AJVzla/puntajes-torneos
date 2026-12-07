@@ -2,10 +2,10 @@
  * Genera los seeds a partir de los .md de docs/:
  * - supabase/seed/02_torneos.sql desde docs/torneos.md (+ docs/descripciones.md y docs/orden.md)
  * - supabase/seed/03_campeones.sql desde docs/paises.md, docs/clubes.md, docs/campeones/*.md y public/crests/
- * - supabase/seed/04_jugadores.sql desde data/jugadores/*.csv
+ * - supabase/seed/04*_jugadores_*.sql desde data/jugadores/*.csv (en partes: la API no acepta archivos grandes)
  * Uso: pnpm db:seed:generate
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   buildChampionsData,
@@ -17,7 +17,7 @@ import {
 } from "../lib/seed/champions.ts";
 import { applyDescriptions, parseDescriptionsMarkdown } from "../lib/seed/descriptions.ts";
 import { applyOrder, parseOrderMarkdown } from "../lib/seed/order.ts";
-import { buildPlayersData, buildPlayersSeedSql, parsePlayersCsv } from "../lib/seed/players.ts";
+import { buildPlayersData, buildPlayersSeedFiles, parsePlayersCsv } from "../lib/seed/players.ts";
 import { buildTournamentSeedSql, parseTournamentsMarkdown } from "../lib/seed/tournaments.ts";
 
 const root = new URL("../", import.meta.url);
@@ -66,8 +66,13 @@ const players = buildPlayersData(playerRows, {
     return resolveChampionTeam(name, tournament, countryByName, clubByName).slug;
   },
 });
-writeFileSync(path("supabase/seed/04_jugadores.sql"), buildPlayersSeedSql(players));
+// Los archivos de jugadores cambian de cantidad entre corridas: se borran los viejos.
+for (const file of readdirSync(path("supabase/seed/"))) {
+  if (/^04.*\.sql$/.test(file)) rmSync(path(`supabase/seed/${file}`));
+}
+const playerFiles = buildPlayersSeedFiles(players);
+for (const { name, sql } of playerFiles) writeFileSync(path(`supabase/seed/${name}`), sql);
 console.log(
   `${players.players.length} jugadores y ${players.entries.length} títulos de jugador ` +
-    `(${players.tournamentSlugs.length} torneos) escritos en supabase/seed/04_jugadores.sql`,
+    `(${players.tournamentSlugs.length} torneos) escritos en ${playerFiles.length} archivos supabase/seed/04*_jugadores_*.sql`,
 );
