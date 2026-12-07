@@ -13,9 +13,10 @@
  * Al final escribe squads-revision.html (en la raíz, no se commitea) para revisar
  * qué página se usó en cada título y cuántos jugadores salieron.
  *
- * Uso: pnpm squads:download [eurocopa copa-america mundial champions libertadores mundial-de-clubes]
+ * Uso: pnpm squads:download [eurocopa copa-america mundial champions libertadores mundial-de-clubes] [--sin-cache]
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseChampionsMarkdown, parseClubsMarkdown, parseCountriesMarkdown } from "../lib/seed/champions.ts";
 import { parseCsv, parsePlayersCsv, toCsv, type PlayerCsvRow } from "../lib/seed/players.ts";
@@ -54,10 +55,26 @@ const GROUPS: Record<string, { file: string; tournaments: string[]; kind: "natio
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * fetch con reintentos: ante 429/503 respeta Retry-After (o espera 2, 4, 8... s);
+ * si se corta internet (ENOTFOUND, ECONNRESET...), espera y vuelve a probar
+ * hasta 10 minutos antes de rendirse.
+ */
 async function fetchWithRetry(url: URL): Promise<Response> {
+  let offlineSince: number | null = null;
   for (let attempt = 0; ; attempt++) {
     await sleep(DELAY_MS);
-    const res = await fetch(url, { headers: HEADERS });
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: HEADERS });
+      offlineSince = null;
+    } catch (error) {
+      offlineSince ??= Date.now();
+      if (Date.now() - offlineSince > 10 * 60_000) throw error;
+      console.log(`      (sin conexión: ${(error as Error).cause ?? (error as Error).message}; reintento en 15 s)`);
+      await sleep(15_000);
+      continue;
+    }
     if ((res.status !== 429 && res.status !== 503) || attempt >= MAX_RETRIES) return res;
     const retryAfter = Number(res.headers.get("retry-after"));
     const wait = Math.min(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 2 ** (attempt + 1), 60);
@@ -66,14 +83,32 @@ async function fetchWithRetry(url: URL): Promise<Response> {
   }
 }
 
+/**
+ * Respuestas guardadas en .squads-cache/ (no se commitea): si el script se corta,
+ * la próxima corrida no vuelve a pedir lo que ya bajó. `--sin-cache` lo ignora.
+ */
+const CACHE_DIR = path(".squads-cache/");
+const useCache = !process.argv.includes("--sin-cache");
+
+async function getJson<T>(url: URL): Promise<T | null> {
+  const file = `${CACHE_DIR}${createHash("sha1").update(url.toString()).digest("hex")}.json`;
+  if (useCache && existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as T;
+  const res = await fetchWithRetry(url);
+  if (!res.ok) return null;
+  const text = await res.text();
+  mkdirSync(CACHE_DIR, { recursive: true });
+  writeFileSync(file, text);
+  return JSON.parse(text) as T;
+}
+
 async function wiki<T>(params: Record<string, string>, lang = "en"): Promise<T> {
   const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   for (const [key, value] of Object.entries({ format: "json", formatversion: "2", ...params })) {
     url.searchParams.set(key, value);
   }
-  const res = await fetchWithRetry(url);
-  if (!res.ok) throw new Error(`Wikipedia respondió ${res.status}`);
-  return (await res.json()) as T;
+  const data = await getJson<T>(url);
+  if (!data) throw new Error(`Wikipedia no respondió bien: ${url}`);
+  return data;
 }
 
 type Page = { title: string; text: string; lang: string };
@@ -158,9 +193,8 @@ async function englishTitles(qids: string[]): Promise<Map<string, string>> {
     })) {
       url.searchParams.set(key, value);
     }
-    const res = await fetchWithRetry(url);
-    if (!res.ok) continue;
-    const data = (await res.json()) as { entities?: Record<string, { sitelinks?: { enwiki?: { title: string } } }> };
+    const data = await getJson<{ entities?: Record<string, { sitelinks?: { enwiki?: { title: string } } }> }>(url);
+    if (!data) continue;
     for (const [qid, entity] of Object.entries(data.entities ?? {})) {
       const title = entity.sitelinks?.enwiki?.title;
       if (title) result.set(qid, title);
@@ -180,12 +214,11 @@ async function birthDates(qids: string[]): Promise<Map<string, string>> {
     const url = new URL("https://query.wikidata.org/sparql");
     url.searchParams.set("format", "json");
     url.searchParams.set("query", query);
-    const res = await fetchWithRetry(url);
-    if (!res.ok) {
-      console.log(`      (Wikidata respondió ${res.status}: sigo sin esas fechas)`);
+    const data = await getJson<{ results: { bindings: Array<{ item: { value: string }; time: { value: string } }> } }>(url);
+    if (!data) {
+      console.log("      (Wikidata no respondió: sigo sin esas fechas)");
       continue;
     }
-    const data = (await res.json()) as { results: { bindings: Array<{ item: { value: string }; time: { value: string } }> } };
     for (const b of data.results.bindings) {
       const qid = b.item.value.split("/").pop() as string;
       if (!result.has(qid)) result.set(qid, b.time.value.slice(0, 10));
@@ -517,7 +550,7 @@ ${body}`;
 
 // ---------------------------------------------------------------------------
 
-const requested = process.argv.slice(2);
+const requested = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 for (const name of requested) {
   if (!GROUPS[name]) throw new Error(`Grupo desconocido: ${name}. Opciones: ${Object.keys(GROUPS).join(", ")}`);
 }
