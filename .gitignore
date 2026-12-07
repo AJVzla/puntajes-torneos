@@ -42,3 +42,4 @@ yarn-error.log*
 next-env.d.ts
 crests-revision.html
 squads-revision.html
+.squads-cache/

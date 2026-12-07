@@ -48,6 +48,7 @@ Wikipedia en inglés los planteles campeones y escribe:
 - Si un título no sale (o sale con la página equivocada), anotá la página correcta en
   `fuentes/paginas.csv` (`torneo,temporada,pagina`; la página puede llevar el idioma: `es:Título`) y volvé a correr. Si un título falla,
   se conserva lo que ya había en el CSV.
+- Guarda lo que baja en `.squads-cache/` (no se commitea): si se corta internet, reintenta solo, y si el script se cae, la próxima corrida retoma rápido. `--sin-cache` baja todo de nuevo.
 - Al final escribe `squads-revision.html` (no se commitea): qué página se usó en cada
   título, cuántos jugadores salieron y los problemas en rojo.
 
