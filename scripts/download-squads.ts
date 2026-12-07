@@ -25,6 +25,8 @@ import {
   displayNameFromTitle,
   englishTeamNames,
   extractClubSquad,
+  extractFinalLineups,
+  libertadoresFinalsPages,
   extractNationalSquad,
   nationalSquadPages,
   type SquadPlayer,
@@ -334,6 +336,31 @@ async function localSeasonPage(article: string, lang: string, labels: string[]):
   return null;
 }
 
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+
+/** Titulares y suplentes del campeón en las finales ("1978 Copa Libertadores finals"). */
+async function finalsLineups(job: Job, canonical: string, article: string): Promise<Outcome | null> {
+  const names = [job.champion, displayNameFromTitle(canonical), displayNameFromTitle(article)].map(normalize);
+  // team1/team2 con los destinos de los links: "[[Club Atlético Boca Juniors|Boca]]" -> "club atletico boca juniors boca".
+  const isChampion = (team: string) => {
+    const hay = normalize(team.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, "$1 $2"));
+    return names.some((n) => hay.includes(n));
+  };
+  for (const title of libertadoresFinalsPages(job.season)) {
+    const page = await wikitext(title);
+    if (!page) continue;
+    const players = extractFinalLineups(page.text, isChampion);
+    if (players?.length) {
+      return { ...job, page: page.title, lang: "en", how: "jugadores de las finales", players, problem: null };
+    }
+  }
+  return null;
+}
+
 async function clubSquad(job: Job): Promise<Outcome> {
   const club = clubByName.get(job.champion);
   const article = clubArticles.get(job.champion);
@@ -399,6 +426,12 @@ async function clubSquad(job: Job): Promise<Outcome> {
         break;
       }
     }
+  }
+  // Libertadores sin plantel en ninguna Wikipedia: los jugadores de las finales (decidido).
+  // También si lo que se encontró es claramente incompleto (menos de 11).
+  if (squad.players.length < 11 && !override && job.tournament === "copa-libertadores") {
+    const finals = await finalsLineups(job, canonical, article);
+    if (finals && finals.players.length > squad.players.length) return finals;
   }
   if (!page) {
     return { ...job, page: null, lang: "en", how, players: [], problem: `No encontré "${labels[0]} ${canonical} season" (ni en es/pt)` };
