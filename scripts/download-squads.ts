@@ -18,7 +18,7 @@
  * Sin grupos baja los internacionales (las ligas tardan mucho: se piden aparte).
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseChampionsMarkdown, parseClubsMarkdown, parseCountriesMarkdown } from "../lib/seed/champions.ts";
 import { parseCsv, parsePlayersCsv, toCsv, type PlayerCsvRow } from "../lib/seed/players.ts";
@@ -660,4 +660,19 @@ for (const group of groups) {
 }
 
 writeFileSync(path("squads-revision.html"), revisionHtml(report));
+
+// Páginas que existen pero de las que no salió un plantel completo: se guarda su wikitext en
+// squads-paginas/ (no se commitea) para poder mejorar la lectura sin acceso a Wikipedia.
+const unreadable = report.flatMap((r) => r.outcomes).filter((o) => o.page && o.how !== "jugadores de las finales" && (o.players.length < 15 || o.how.includes("estadísticas")));
+rmSync(path("squads-paginas/"), { recursive: true, force: true });
+if (unreadable.length) {
+  mkdirSync(path("squads-paginas/"), { recursive: true });
+  for (const o of unreadable) {
+    const page = await wikitext(o.page ?? "", o.lang);
+    if (!page) continue;
+    const name = `${o.tournament}__${o.season}__${o.lang}`.replace(/[^\p{L}\p{N}_.-]+/gu, "-");
+    writeFileSync(path(`squads-paginas/${name}.txt`), `${o.lang}:${page.title}\n\n${page.text}`);
+  }
+  console.log(`\n${unreadable.length} páginas que no se pudieron leer bien quedaron en squads-paginas/ (para mandarle a Claude).`);
+}
 console.log("\nRevisá squads-revision.html y después corré: pnpm db:seed");
