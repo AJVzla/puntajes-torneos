@@ -112,9 +112,9 @@ pnpm build      # build de producción
 pnpm lint       # ESLint
 pnpm typecheck  # tsc --noEmit
 pnpm test       # tests
-pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md + docs/descripciones.md + docs/orden.md) 03_campeones.sql (docs/paises.md + docs/campeones/) y 04_jugadores.sql (data/jugadores/*.csv)
+pnpm db:seed:generate  # regenera los seeds 02_torneos.sql (docs/torneos.md + docs/descripciones.md + docs/orden.md) 03_campeones.sql (docs/paises.md + docs/campeones/) y 04*_jugadores_*.sql (data/jugadores/*.csv, en partes de 200 KB)
 pnpm squads:download  # baja de Wikipedia los planteles campeones a data/jugadores/ (correr en la PC, no en la nube; `ligas` para las ligas)
-pnpm db:seed    # regenera los seeds, aplica migraciones y corre los seeds en Supabase con `db query` (sin puntajes)
+pnpm db:seed    # regenera los seeds, aplica migraciones y corre cada archivo de supabase/seed/ en orden con `db query` (sin puntajes)
 ```
 
 Antes de dar una tarea por terminada: correr `lint`, `typecheck` y `build` sin errores.
