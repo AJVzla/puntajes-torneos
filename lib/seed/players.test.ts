@@ -3,7 +3,7 @@ import type { CountrySeed, EditionSeed } from "./champions";
 import {
   assignPlayerSlugs,
   buildPlayersData,
-  buildPlayersSeedSql,
+  buildPlayersSeedFiles,
   parseCsv,
   parsePlayersCsv,
   toCsv,
@@ -113,11 +113,28 @@ describe("buildPlayersData", () => {
   });
 });
 
-describe("buildPlayersSeedSql", () => {
-  it("genera un bloque DO con jugadores y planteles", () => {
-    const sql = buildPlayersSeedSql(buildPlayersData([row()], { countries, editions, teamSlug }));
-    expect(sql).toContain("do $seed$");
-    expect(sql).toContain("('pele', 'Pelé', 'pele', 'Pelé', 'BRA', '1940-10-23')");
-    expect(sql).toContain("('copa-mundial-de-la-fifa', '1958', 'brasil', 'pele', 'test')");
+describe("buildPlayersSeedFiles", () => {
+  it("arma inicio, partes con las filas y el paso que aplica todo", () => {
+    const files = buildPlayersSeedFiles(buildPlayersData([row()], { countries, editions, teamSlug }));
+    expect(files.map((f) => f.name)).toEqual([
+      "04a_jugadores_inicio.sql",
+      "04b_jugadores_001.sql",
+      "04b_jugadores_002.sql",
+      "04c_jugadores_aplicar.sql",
+    ]);
+    expect(files[0].sql).toContain("create schema seed_tmp");
+    expect(files[1].sql).toContain("('pele', 'Pelé', 'pele', 'Pelé', 'BRA', '1940-10-23')");
+    expect(files[2].sql).toContain("('copa-mundial-de-la-fifa', '1958', 'brasil', 'pele', 'test')");
+    expect(files[3].sql).toContain("drop schema seed_tmp cascade");
+  });
+
+  it("parte las filas para que ningún archivo pase el tope", () => {
+    const rows = Array.from({ length: 40 }, (_, i) => row({ jugador: `Jugador ${i}`, wikipedia: `Jugador ${i}` }));
+    const files = buildPlayersSeedFiles(buildPlayersData(rows, { countries, editions, teamSlug }), 1_000);
+    const parts = files.filter((f) => f.name.startsWith("04b_"));
+    expect(parts.length).toBeGreaterThan(2);
+    for (const f of parts) expect(f.sql.length).toBeLessThan(1_300);
+    const values = parts.map((f) => f.sql.match(/^ {2}\(/gm)?.length ?? 0).reduce((a, b) => a + b, 0);
+    expect(values).toBe(80);
   });
 });
