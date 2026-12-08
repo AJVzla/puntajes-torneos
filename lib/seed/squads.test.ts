@@ -423,3 +423,17 @@ describe("planteles en otros formatos", () => {
     expect(squad.players).toHaveLength(12);
   });
 });
+
+describe("temporadas de copas y supercopas", () => {
+  it("copas: la temporada del título; supercopas de agosto e Intercontinental: la que arranca", () => {
+    expect(clubSeasonLabels("copa-del-rey-esp", "2013-14", true)).toEqual(["2013–14"]);
+    expect(clubSeasonLabels("copa-del-rey-esp", "1913 (UECF)", true)).toEqual(["1912–13", "1913"]);
+    expect(clubSeasonLabels("supercopa-de-la-uefa", "2014", true)).toEqual(["2014–15", "2014"]);
+    expect(clubSeasonLabels("community-shield-eng", "1999", true)[0]).toBe("1999–2000");
+    expect(clubSeasonLabels("copa-intercontinental", "1998", true)[0]).toBe("1998–99");
+    expect(clubSeasonLabels("copa-intercontinental", "2000", false)[0]).toBe("2000");
+    expect(clubSeasonLabels("copa-de-ferias", "1955-58", true)).toEqual(["1957–58"]);
+    expect(clubSeasonLabels("copa-sudamericana", "2014", false)[0]).toBe("2014");
+    expect(clubSeasonLabels("copa-argentina-arg", "2011-12", false)).toEqual(["2011–12"]);
+  });
+});
