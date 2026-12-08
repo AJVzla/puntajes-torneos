@@ -44,9 +44,12 @@ Wikipedia en inglés los planteles campeones y escribe:
 - Los campeones salen de `docs/campeones/`. El artículo de Wikipedia de cada club está en
   `fuentes/clubes-wikipedia.csv` o, si no está ahí, en `docs/escudos-wikipedia.csv`.
 - En clubes cuenta el plantel de la temporada, sin las secciones de cedidos, juveniles,
-  reservas ni transferencias. Se lee de las plantillas `{{Fs player}}` o, si la página no
-  las usa, de la tabla del plantel; si tampoco hay, de la tabla de estadísticas (todos los
+  reservas ni transferencias. Se lee de las plantillas `{{Fs player}}` / `{{fb si player}}` o,
+  si la página no las usa, de la tabla o la lista del plantel (viñetas o "Defenders: ..."),
+  sin el cuerpo técnico; si eso trae menos de 11, de la tabla de estadísticas (todos los
   que jugaron: la revisión lo marca para mirarlo).
+- Al final, el script guarda en `squads-paginas/` (no se commitea) el texto de las páginas
+  que existen pero de las que no salió un plantel completo, para mejorar la lectura.
 - Si la temporada no está en Wikipedia en inglés, se busca en español y en portugués. Los
   jugadores se llevan a su artículo en inglés vía Wikidata.
 - Libertadores sin plantel en ninguna Wikipedia (sobre todo de los 60 a los 80): se

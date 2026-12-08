@@ -140,11 +140,14 @@ export function sections(wikitext: string): Section[] {
 const PLAYER_TEMPLATE = /^(nat )?(fs|football squad)2? (g )?player$/;
 const NAME_KEYS = ["name", "player", "nombre", "jugador", "nome", "jogador"];
 const POSITION_KEYS = ["pos", "posición", "posicion", "posição", "posicao"];
-const NAT_KEYS = ["nat", "nac", "nacionalidad", "nacionalidade", "país", "pais"];
+const NAT_KEYS = ["nat", "nb", "nac", "nacionalidad", "nacionalidade", "país", "pais"];
 
 /** {{Fs player}} y equivalentes; en es/pt, cualquier plantilla con nombre y posición. */
 export function isPlayerTemplate(name: string, params: Record<string, string> = {}): boolean {
-  if (PLAYER_TEMPLATE.test(normalizeTemplateName(name))) return true;
+  const normalized = normalizeTemplateName(name);
+  if (PLAYER_TEMPLATE.test(normalized)) return true;
+  // {{fb si player |p=[[Iker Casillas]] |pos=GK ...}} ("Squad information" de Real Madrid y otros).
+  if (normalized === "fb si player" && "p" in params) return true;
   return NAME_KEYS.some((k) => k in params) && POSITION_KEYS.some((k) => k in params);
 }
 
@@ -203,7 +206,7 @@ export function parseBirthDate(value: string): string | null {
 }
 
 function toPlayer(t: Template): SquadPlayer | null {
-  const field = NAME_KEYS.map((k) => t.params[k]).find(Boolean);
+  const field = NAME_KEYS.map((k) => t.params[k]).find(Boolean) ?? t.params.p;
   if (!field) return null;
   const { name, link } = parseNameField(field);
   if (!name) return null;
@@ -255,8 +258,11 @@ const NOT_SQUAD = new RegExp(
 
 /** Secciones con el plantel en forma de tabla. */
 const SQUAD_SECTION = /(^|[^\p{L}])(squad|players|first[- ]team|roster|plantel|plantilla|elenco|jugadores|jogadores)(?![\p{L}])/iu;
+/** Subsecciones de "Players" que no son jugadores. */
+const NOT_PLAYERS_SECTION =
+  /(^|[^\p{L}])(staff|coach\w*|technical|management|board|kits?|captains?|awards?|cuerpo técnico|comisión técnica|uniformes?|dirigentes|comissão técnica|equipamentos?)(?![\p{L}])/iu;
 /** Secciones de estadísticas: todos los que jugaron la temporada. */
-const STATS_SECTION = /(^|[^\p{L}])(statistics|appearances|stats|estadísticas|estatísticas)(?![\p{L}])/iu;
+const STATS_SECTION = /(^|[^\p{L}])(statistics|appearances|stats|player details|estadísticas|estatísticas)(?![\p{L}])/iu;
 
 const FLAG_TEMPLATE = /^(flagicon|flag icon|flagdeco|flagathlete|fb|fbicon|flagcountry|flag|bandera|bandera2|banderas|bandeira|band)$/;
 /** Links que no son el jugador: posiciones, países, capitán. */
@@ -293,8 +299,11 @@ function splitTop(text: string, seps: string[]): string[] {
 export function tableCells(row: string): { cells: string[]; header: boolean } {
   const lines = row.split("\n").filter((l) => /^[|!]/.test(l) && !/^\|[-}+]/.test(l));
   const header = lines.length > 0 && lines.every((l) => l.startsWith("!"));
+  // "||1||{{flagicon|NED}}||[[Kenneth Vermeer]]": una fila en una línea que empieza con "||" no tiene
+  // una celda vacía adelante. En cambio "|| GK" (una celda por línea) sí es una celda vacía y después GK.
+  const inline = (line: string) => /^(\|\||!!)/.test(line) && splitTop(line.slice(2), ["||", "!!"]).length > 1;
   const cells = lines.flatMap((line) =>
-    splitTop(line, ["||", "!!"]).map((cell, i) => {
+    splitTop(inline(line) ? line.slice(1) : line, ["||", "!!"]).map((cell, i) => {
       if (i === 0) cell = cell.slice(1);
       const parts = splitPipes(cell);
       return (parts.length > 1 && /=/.test(parts[0]) && !/\[\[|\{\{/.test(parts[0]) ? parts.slice(1).join("|") : cell).trim();
@@ -339,7 +348,10 @@ export function extractTablePlayers(text: string): TablePlayers {
         continue;
       }
       if (skipping) continue;
-      if (header) {
+      // Encabezado escrito con "|" en vez de "!" ("| No. || Player || Nat. ..."): una fila sin links con una celda "Player".
+      const plainHeader =
+        !header && nameCol < 0 && !/\[\[/.test(row) && cells.some((c) => /^(name|player|nombre|jugador|nome|jogador)$/i.test(plainText(c)));
+      if (header || plainHeader) {
         const col = cells.findIndex((c) => NAME_HEADER.test(plainText(c)));
         if (col >= 0 && nameCol < 0) {
           nameCol = col;
@@ -386,7 +398,46 @@ function inSections(text: string, secs: Section[], test: (s: Section) => boolean
     .join("\n");
 }
 
-export type ClubSquad = { players: SquadPlayer[]; from: "plantilla" | "tabla del plantel" | "tabla de estadísticas" | null };
+export type ClubSquad = {
+  players: SquadPlayer[];
+  from: "plantilla" | "tabla del plantel" | "lista del plantel" | "tabla de estadísticas" | null;
+};
+
+const LIST_LABEL = /'''\s*([^'\n]+?)\s*:?\s*'''\s*:?/g;
+const POSITION_LABEL =
+  /^(goalkeepers?|defenders?|midfielders?|forwards?|attackers?|strikers?|on the roster|porteros?|arqueros?|defensas?|defensores|mediocampistas|centrocampistas|delanteros|goleiros?|zagueiros|laterais|meio-campistas|atacantes)\b/i;
+
+/**
+ * Plantel escrito como lista, no como tabla:
+ * - viñetas: "* {{flagicon|GER}} [[Oliver Kahn]]";
+ * - texto con rótulos: "'''Defenders:''' [[Ditmar Jakobs]] (33 / 4); [[Manfred Kaltz]] (32 / 9)...".
+ * Los rótulos que no son posiciones ("Manager:") cortan la lista.
+ */
+export function extractListPlayers(text: string): SquadPlayer[] {
+  const players: SquadPlayer[] = [];
+  let staff = false;
+  for (const line of text.split("\n")) {
+    // Rótulo suelto ("'''Entrenador'''", ";Coach"): las viñetas que siguen son de cuerpo técnico o no.
+    const label = line.match(/^\s*(?:'{3}([^']+?)'{3}|;\s*(.+?))\s*:?\s*$/);
+    if (label) staff = STAFF_ROW.test(label[1] ?? label[2]);
+    if (staff || !/^\s*[*#]/.test(line) || STAFF_ROW.test(line)) continue;
+    const found = playerFromCell(line);
+    const flag = findTemplates(line).find((t) => FLAG_TEMPLATE.test(t.name) && /^[A-Za-z]{3}$/.test(t.positional[0]?.trim() ?? ""));
+    if (found?.name) players.push({ ...found, birth: null, nat: flag?.positional[0].trim().toUpperCase() ?? null });
+  }
+  if (players.length) return players;
+  const labels = [...text.matchAll(LIST_LABEL)];
+  labels.forEach((label, i) => {
+    if (!POSITION_LABEL.test(plainText(label[1]))) return;
+    const segment = text.slice((label.index ?? 0) + label[0].length, labels[i + 1]?.index ?? text.length);
+    for (const m of segment.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g)) {
+      if (NOT_PLAYER_LINK.test(m[1].trim())) continue;
+      const found = parseNameField(m[0]);
+      if (found.name) players.push({ ...found, birth: null, nat: null });
+    }
+  });
+  return players;
+}
 
 /**
  * Plantel de un club en una página de temporada, en este orden:
@@ -409,17 +460,29 @@ export function extractClubSquad(wikitext: string): ClubSquad {
   );
   if (fromTemplates.length) return { players: fromTemplates, from: "plantilla" };
 
+  // La sección del plantel o una subsección suya ("Squad > Goalkeepers", "First-team squad > 2007-2008 Season"),
+  // menos las de cuerpo técnico, camisetas y demás ("Players > Coaching staff").
   const squadText = inSections(
     text,
     secs,
-    (s) => SQUAD_SECTION.test(s.title) && !STATS_SECTION.test(s.title) && !s.path.some((t) => NOT_SQUAD.test(t)),
+    (s) =>
+      s.path.some((t) => SQUAD_SECTION.test(t)) &&
+      !s.path.some((t) => STATS_SECTION.test(t) || NOT_SQUAD.test(t)) &&
+      (SQUAD_SECTION.test(s.title) || !NOT_PLAYERS_SECTION.test(s.title)),
   );
+  // Tabla o lista: la que traiga más jugadores (hay listas con viñetas dentro de una tabla de diseño).
   const fromSquad = dedupe(extractTablePlayers(squadText).players);
-  if (fromSquad.length) return { players: fromSquad, from: "tabla del plantel" };
+  const fromList = dedupe(extractListPlayers(squadText));
+  const squad: ClubSquad =
+    fromList.length > fromSquad.length
+      ? { players: fromList, from: "lista del plantel" }
+      : { players: fromSquad, from: fromSquad.length ? "tabla del plantel" : null };
+  if (squad.players.length >= 11) return squad;
 
+  // Plantel ausente o a medias (una tabla de cedidos sin título, por ejemplo): las estadísticas, si traen más.
   const statsText = inSections(text, secs, (s) => s.path.some((t) => STATS_SECTION.test(t)) && !NOT_SQUAD.test(s.title));
   const fromStats = dedupe(extractTablePlayers(statsText).players);
-  return { players: fromStats, from: fromStats.length ? "tabla de estadísticas" : null };
+  return fromStats.length > squad.players.length ? { players: fromStats, from: "tabla de estadísticas" } : squad;
 }
 
 // ---------------------------------------------------------------------------
