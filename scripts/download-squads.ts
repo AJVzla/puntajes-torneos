@@ -14,8 +14,8 @@
  * qué página se usó en cada título y cuántos jugadores salieron.
  *
  * Uso: pnpm squads:download [eurocopa copa-america mundial champions libertadores mundial-de-clubes
- *        ligas liga-espana liga-argentina ...] [--sin-cache]
- * Sin grupos baja los internacionales (las ligas tardan mucho: se piden aparte).
+ *        ligas liga-espana liga-argentina ... copas copas-espana copas-internacionales ...] [--sin-cache]
+ * Sin grupos baja los grandes internacionales (ligas y copas tardan mucho: se piden aparte).
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,6 +30,7 @@ import {
   extractFinalLineups,
   libertadoresFinalsPages,
   extractNationalSquad,
+  CUP_TOURNAMENTS,
   LEAGUE_TOURNAMENTS,
   isValidDate,
   nationalSquadPages,
@@ -61,9 +62,19 @@ const GROUPS: Record<string, { file: string; tournaments: string[]; kind: "natio
       { file: `liga-${country}.csv`, tournaments: [...tournaments], kind: "club" as const },
     ]),
   ),
+  // Copas y supercopas: un CSV por país más "copas-internacionales". "copas" pide todas.
+  ...Object.fromEntries(
+    Object.entries(CUP_TOURNAMENTS).map(([country, tournaments]) => [
+      `copas-${country}`,
+      { file: `copas-${country}.csv`, tournaments: [...tournaments], kind: "club" as const },
+    ]),
+  ),
 };
 /** Atajos: un nombre que pide varios grupos. */
-const ALIASES: Record<string, string[]> = { ligas: Object.keys(LEAGUE_TOURNAMENTS).map((c) => `liga-${c}`) };
+const ALIASES: Record<string, string[]> = {
+  ligas: Object.keys(LEAGUE_TOURNAMENTS).map((c) => `liga-${c}`),
+  copas: Object.keys(CUP_TOURNAMENTS).map((c) => `copas-${c}`),
+};
 
 // ---------------------------------------------------------------------------
 // Wikipedia y Wikidata
@@ -614,7 +625,7 @@ const requested = process.argv
 for (const name of requested) {
   if (!GROUPS[name]) throw new Error(`Grupo desconocido: ${name}. Opciones: ${[...Object.keys(GROUPS), ...Object.keys(ALIASES)].join(", ")}`);
 }
-const groups = requested.length ? requested : Object.keys(GROUPS).filter((g) => !g.startsWith("liga-"));
+const groups = requested.length ? requested : Object.keys(GROUPS).filter((g) => !/^(liga|copas)-/.test(g));
 const report: Array<{ group: string; outcomes: Outcome[]; rows: PlayerCsvRow[] }> = [];
 
 for (const group of groups) {
@@ -625,7 +636,8 @@ for (const group of groups) {
   );
   const jobs: Job[] = tournaments.flatMap((tournament) => {
     const rows = champions.get(tournament);
-    if (!rows) throw new Error(`No hay campeones de ${tournament} en docs/campeones/`);
+    // Torneo sin campeones todavía (p. ej. uno nuevo que no se jugó): nada que bajar.
+    if (!rows) return [];
     return rows
       .filter((r) => !covered.has(`${tournament}|${r.season}`))
       .map((r) => ({ tournament, season: r.season, champion: r.champion }));
