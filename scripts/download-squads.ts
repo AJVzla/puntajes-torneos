@@ -33,7 +33,9 @@ import {
   CUP_TOURNAMENTS,
   LEAGUE_TOURNAMENTS,
   isValidDate,
+  isSeasonOf,
   nationalSquadPages,
+  plausibleSource,
   type SquadPlayer,
 } from "../lib/seed/squads.ts";
 
@@ -426,7 +428,9 @@ async function clubSquad(job: Job): Promise<Outcome> {
     for (const label of labels) {
       for (const title of new Set([`${label} ${canonical} season`, `${label} ${article} season`])) {
         const candidate = await wikitext(title);
-        if (!candidate) continue;
+        // Una temporada vieja puede redirigir al artículo del club ("1944–45 FC Barcelona season" ->
+        // "FC Barcelona"), que trae el plantel actual: solo vale si el título sigue siendo esa temporada.
+        if (!candidate || !isSeasonOf(candidate.title, job.season)) continue;
         page ??= candidate;
         if (extractClubSquad(candidate.text).players.length) {
           page = candidate;
@@ -663,7 +667,7 @@ for (const group of groups) {
   // Si un título no salió esta vez pero ya estaba en el CSV, se conserva lo anterior.
   const previous = existingByFile.get(file) ?? [];
   const failed = new Set(outcomes.filter((o) => !o.players.length).map((o) => `${o.tournament}|${o.season}`));
-  const kept = previous.filter((r) => failed.has(`${r.torneo}|${r.temporada}`));
+  const kept = previous.filter((r) => failed.has(`${r.torneo}|${r.temporada}`) && plausibleSource(r.fuente, r.temporada));
   const rows = [...fresh, ...kept];
   writeFileSync(path(`data/jugadores/${file}`), toCsv(rows));
   existingByFile.set(file, rows);
