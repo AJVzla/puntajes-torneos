@@ -740,3 +740,23 @@ export function libertadoresFinalsPages(season: string): string[] {
     `${year} Copa Libertadores`,
   ];
 }
+
+/** El título de una página es de esa temporada: tiene un año a lo sumo a uno de distancia. */
+export function isSeasonOf(title: string, season: string): boolean {
+  const years = [...title.matchAll(/(?<!\d)(1[89]\d\d|20\d\d)(?!\d)/g)].map((m) => Number(m[1]));
+  const seasonYears = [...season.matchAll(/\d{4}/g)].map((m) => Number(m[0]));
+  return years.some((y) => seasonYears.some((s) => Math.abs(y - s) <= 1));
+}
+
+/**
+ * Una fila de plantel ya guardada se puede conservar: su fuente es una página de esa temporada
+ * (o no es Wikipedia). Descarta las que salieron del artículo de un club ("FC Barcelona") porque
+ * la temporada vieja redirigía ahí y traía el plantel actual.
+ */
+export function plausibleSource(fuente: string, season: string): boolean {
+  const page = fuente.match(/wikipedia\.org\/wiki\/(\S+)/)?.[1];
+  if (!page) return true;
+  const title = decodeURIComponent(page).replace(/_/g, " ");
+  // "Copa América Centenario squads" no tiene año pero es la lista del torneo.
+  return / squads$/.test(title) || isSeasonOf(title, season);
+}

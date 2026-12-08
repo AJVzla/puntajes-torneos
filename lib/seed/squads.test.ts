@@ -5,6 +5,8 @@ import {
   extractClubSquad,
   extractFinalLineups,
   innerTables,
+  isSeasonOf,
+  plausibleSource,
   libertadoresFinalsPages,
   extractNationalSquad,
   findTemplates,
@@ -435,5 +437,20 @@ describe("temporadas de copas y supercopas", () => {
     expect(clubSeasonLabels("copa-de-ferias", "1955-58", true)).toEqual(["1957–58"]);
     expect(clubSeasonLabels("copa-sudamericana", "2014", false)[0]).toBe("2014");
     expect(clubSeasonLabels("copa-argentina-arg", "2011-12", false)).toEqual(["2011–12"]);
+  });
+});
+
+describe("isSeasonOf / plausibleSource", () => {
+  it("acepta la página de la temporada y rechaza el artículo del club", () => {
+    expect(isSeasonOf("1944–45 FC Barcelona season", "1944-45")).toBe(true);
+    expect(isSeasonOf("Temporada 1958-59 del FC Barcelona", "1958-59")).toBe(true);
+    expect(isSeasonOf("FC Barcelona", "1944-45")).toBe(false);
+    expect(isSeasonOf("2024–25 FC Barcelona season", "1944-45")).toBe(false);
+  });
+  it("descarta filas viejas cuya fuente es el artículo del club", () => {
+    expect(plausibleSource("https://en.wikipedia.org/wiki/FC_Barcelona", "1944-45")).toBe(false);
+    expect(plausibleSource("https://en.wikipedia.org/wiki/1944%E2%80%9345_FC_Barcelona_season", "1944-45")).toBe(true);
+    expect(plausibleSource("https://en.wikipedia.org/wiki/Copa_Am%C3%A9rica_Centenario_squads", "2016")).toBe(true);
+    expect(plausibleSource("Fjelstul World Cup Database", "1930")).toBe(true);
   });
 });
