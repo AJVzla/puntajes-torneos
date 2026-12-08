@@ -12,8 +12,8 @@ from seed_tmp.player v
 left join public.country c on c.code = v.country_code;
 
 select count(*) into found from seed_player;
-if found <> 9425 then
-  raise exception 'Seed de jugadores: hay % de 9425 jugadores cargados (¿se cortó a mitad de camino? volvé a correr pnpm db:seed)', found;
+if found <> 9446 then
+  raise exception 'Seed de jugadores: hay % de 9446 jugadores cargados (¿se cortó a mitad de camino? volvé a correr pnpm db:seed)', found;
 end if;
 
 if found > 0 then
@@ -40,8 +40,8 @@ if found > 0 then
 end if;
 
 select count(*) into expected from seed_tmp.edition_player;
-if expected <> 19286 then
-  raise exception 'Seed de jugadores: hay % de 19286 títulos de jugador cargados (¿se cortó a mitad de camino? volvé a correr pnpm db:seed)', expected;
+if expected <> 19433 then
+  raise exception 'Seed de jugadores: hay % de 19433 títulos de jugador cargados (¿se cortó a mitad de camino? volvé a correr pnpm db:seed)', expected;
 end if;
 
 create temporary table seed_edition_player on commit drop as

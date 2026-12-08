@@ -978,7 +978,7 @@ insert into seed_tmp.edition_player (tournament_slug, season_label, team_slug, p
   ('copa-libertadores', '1995', 'gremio', 'alexandre-gaucho', 'Wikipedia: https://en.wikipedia.org/wiki/1995_Copa_Libertadores_finals'),
   ('copa-libertadores', '1995', 'gremio', 'luciano-dias', 'Wikipedia: https://en.wikipedia.org/wiki/1995_Copa_Libertadores_finals'),
   ('copa-libertadores', '1996', 'river-plate', 'german-burgos', 'Wikipedia: https://en.wikipedia.org/wiki/1996_Copa_Libertadores_finals'),
-  ('copa-libertadores', '1996', 'river-plate', 'hernan-diaz', 'Wikipedia: https://en.wikipedia.org/wiki/1996_Copa_Libertadores_finals'),
+  ('copa-libertadores', '1996', 'river-plate', 'hernan-diaz-1965', 'Wikipedia: https://en.wikipedia.org/wiki/1996_Copa_Libertadores_finals'),
   ('copa-libertadores', '1996', 'river-plate', 'celso-ayala', 'Wikipedia: https://en.wikipedia.org/wiki/1996_Copa_Libertadores_finals'),
   ('copa-libertadores', '1996', 'river-plate', 'guillermo-rivarola', 'Wikipedia: https://en.wikipedia.org/wiki/1996_Copa_Libertadores_finals'),
   ('copa-libertadores', '1996', 'river-plate', 'ricardo-altamirano', 'Wikipedia: https://en.wikipedia.org/wiki/1996_Copa_Libertadores_finals'),
@@ -1452,5 +1452,4 @@ insert into seed_tmp.edition_player (tournament_slug, season_label, team_slug, p
   ('copa-libertadores', '2013', 'atletico-mineiro', 'richarlyson', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
   ('copa-libertadores', '2013', 'atletico-mineiro', 'leleu', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
   ('copa-libertadores', '2013', 'atletico-mineiro', 'lee-oliveira', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
-  ('copa-libertadores', '2013', 'atletico-mineiro', 'neto-berola', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
-  ('copa-libertadores', '2013', 'atletico-mineiro', 'carlos-cesar', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season');
+  ('copa-libertadores', '2013', 'atletico-mineiro', 'neto-berola', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season');

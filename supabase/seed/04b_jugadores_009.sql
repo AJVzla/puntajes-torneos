@@ -1,6 +1,7 @@
 -- GENERADO por `pnpm db:seed:generate` a partir de data/jugadores/*.csv. No editar a mano.
 -- Paso 2: parte 9 de 20.
 insert into seed_tmp.edition_player (tournament_slug, season_label, team_slug, player_slug, source) values
+  ('copa-libertadores', '2013', 'atletico-mineiro', 'carlos-cesar', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
   ('copa-libertadores', '2013', 'atletico-mineiro', 'luan-1990', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
   ('copa-libertadores', '2013', 'atletico-mineiro', 'josue', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
   ('copa-libertadores', '2013', 'atletico-mineiro', 'michel-macedo', 'Wikipedia: https://en.wikipedia.org/wiki/2013_Clube_Atl%C3%A9tico_Mineiro_season'),
@@ -1340,5 +1341,4 @@ insert into seed_tmp.edition_player (tournament_slug, season_label, team_slug, p
   ('bundesliga-ger', '2008-09', 'wolfsburgo', 'marwin-hitz', 'Wikipedia: https://en.wikipedia.org/wiki/2008%E2%80%9309_VfL_Wolfsburg_season'),
   ('bundesliga-ger', '2008-09', 'wolfsburgo', 'sergei-karimov', 'Wikipedia: https://en.wikipedia.org/wiki/2008%E2%80%9309_VfL_Wolfsburg_season'),
   ('bundesliga-ger', '2008-09', 'wolfsburgo', 'andrea-barzagli', 'Wikipedia: https://en.wikipedia.org/wiki/2008%E2%80%9309_VfL_Wolfsburg_season'),
-  ('bundesliga-ger', '2009-10', 'bayern-munich', 'michael-rensing', 'Wikipedia: https://en.wikipedia.org/wiki/2009%E2%80%9310_FC_Bayern_Munich_season'),
-  ('bundesliga-ger', '2009-10', 'bayern-munich', 'hans-jorg-butt', 'Wikipedia: https://en.wikipedia.org/wiki/2009%E2%80%9310_FC_Bayern_Munich_season');
+  ('bundesliga-ger', '2009-10', 'bayern-munich', 'michael-rensing', 'Wikipedia: https://en.wikipedia.org/wiki/2009%E2%80%9310_FC_Bayern_Munich_season');

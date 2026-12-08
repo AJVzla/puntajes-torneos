@@ -1,5 +1,5 @@
 -- GENERADO por `pnpm db:seed:generate` a partir de data/jugadores/*.csv. No editar a mano.
--- 9425 jugadores, 19286 títulos de jugador (19 torneos), en 20 partes.
+-- 9446 jugadores, 19433 títulos de jugador (19 torneos), en 20 partes.
 -- Paso 1: tablas de paso. Va en un bloque DO porque `db query` corre un solo comando.
 do $seed$
 begin

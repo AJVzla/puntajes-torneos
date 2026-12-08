@@ -569,15 +569,83 @@ export const LEAGUE_TOURNAMENTS = {
   portugal: ["primeira-liga-por"],
 } as const;
 
-const LEAGUES: ReadonlySet<string> = new Set(Object.values(LEAGUE_TOURNAMENTS).flat());
+/** Copas y supercopas de clubes: también la temporada del club. Un CSV por país, más las internacionales. */
+export const CUP_TOURNAMENTS = {
+  argentina: [
+    "copa-argentina-arg",
+    "trofeo-de-campeones-arg",
+    "supercopa-argentina-arg",
+    "supercopa-internacional-arg",
+    "recopa-de-campeones-arg",
+    "copa-de-la-liga-profesional-arg",
+  ],
+  brasil: ["copa-de-brasil-bra", "supercopa-de-brasil-bra"],
+  espana: ["copa-del-rey-esp", "supercopa-de-espana-esp", "copa-de-la-liga-esp"],
+  italia: ["copa-italia-ita", "supercopa-de-italia-ita"],
+  inglaterra: ["fa-cup-eng", "copa-de-la-liga-eng", "community-shield-eng"],
+  francia: ["copa-de-francia-fra", "trofeo-de-campeones-fra", "copa-de-la-liga-de-francia-fra"],
+  alemania: ["copa-de-alemania-ger", "supercopa-de-alemania-ger", "copa-de-la-liga-de-alemania-ger"],
+  "paises-bajos": ["copa-de-los-paises-bajos-ned", "supercopa-de-los-paises-bajos-ned"],
+  portugal: ["copa-de-portugal-por", "copa-de-la-liga-por", "supercopa-de-portugal-por"],
+  internacionales: [
+    "uefa-europa-league",
+    "uefa-conference-league",
+    "supercopa-de-la-uefa",
+    "recopa-de-europa",
+    "copa-de-ferias",
+    "copa-intertoto",
+    "copa-intercontinental",
+    "copa-intercontinental-de-la-fifa",
+    "copa-sudamericana",
+    "recopa-sudamericana",
+    "supercopa-sudamericana",
+    "copa-conmebol",
+    "copa-mercosur",
+    "copa-merconorte",
+    "copa-interamericana",
+    "copa-master-de-supercopa",
+    "copa-de-oro",
+    "copa-master-de-conmebol",
+  ],
+} as const;
 
-/** Temporada de la liga como la nombra Wikipedia, en orden de preferencia. */
-function leagueSeasonLabels(season: string, european: boolean): string[] {
-  if (/^\d{4}-(\d{2}|\d{4})$/.test(season)) return [wikipediaSeasonLabel(season)];
+const SEASON_TOURNAMENTS: ReadonlySet<string> = new Set([
+  ...Object.values(LEAGUE_TOURNAMENTS).flat(),
+  ...Object.values(CUP_TOURNAMENTS).flat(),
+]);
+
+/**
+ * Títulos europeos de un solo año que se juegan al arrancar la temporada (agosto) o en
+ * diciembre: cuentan para la temporada que empieza ese año ("Supercopa de Europa 2014" -> 2014–15).
+ */
+const SEASON_OPENERS: ReadonlySet<string> = new Set([
+  "supercopa-de-la-uefa",
+  "community-shield-eng",
+  "supercopa-de-alemania-ger",
+  "copa-de-la-liga-de-alemania-ger",
+  "supercopa-de-portugal-por",
+  "supercopa-de-los-paises-bajos-ned",
+  "trofeo-de-campeones-fra",
+  "supercopa-de-espana-esp",
+  "supercopa-de-italia-ita",
+  "copa-intercontinental",
+  "copa-intercontinental-de-la-fifa",
+  "copa-intertoto",
+]);
+
+/** Temporada de la liga o copa como la nombra Wikipedia, en orden de preferencia. */
+function leagueSeasonLabels(season: string, european: boolean, opener = false): string[] {
+  const range = season.match(/^(\d{4})-(\d{2}|\d{4})$/);
+  if (range) {
+    // Copa de Ferias "1955-58": el plantel de la temporada en que se ganó la final.
+    const end = range[2].length === 4 ? Number(range[2]) : Math.floor(Number(range[1]) / 100) * 100 + Number(range[2]);
+    return end - Number(range[1]) > 1 ? [europeanSeason(end - 1)] : [wikipediaSeasonLabel(season)];
+  }
   const superfinal = season.match(/(\d{4}-\d{2})$/);
   if (superfinal) return [wikipediaSeasonLabel(superfinal[1])];
   const year = yearOf(season);
-  // Ligas europeas de un solo año (Italia 1898, Alemania 1903...): terminaban ese año.
+  if (european && opener) return [europeanSeason(year), String(year)];
+  // Ligas y copas europeas de un solo año (Italia 1898, Copa del Rey 1903...): terminaban ese año.
   if (european) return [europeanSeason(year - 1), String(year)];
   // Argentina 1991-2014: el Apertura/Inicial abría la temporada y el Clausura/Final la cerraba.
   if (/^(Apertura|Inicial)\b/.test(season)) return [europeanSeason(year), String(year)];
@@ -592,11 +660,11 @@ function leagueSeasonLabels(season: string, european: boolean): string[] {
  *   (junio-julio): la que termina ese año.
  * - Sudamericanos: el año, pero hubo épocas de temporadas de dos años (Argentina
  *   1999–2000...), así que también la que termina y la que empieza ese año.
- * - Ligas: ver leagueSeasonLabels.
+ * - Ligas, copas y supercopas: ver leagueSeasonLabels.
  */
 export function clubSeasonLabels(tournamentSlug: string, season: string, european: boolean): string[] {
   if (tournamentSlug === "uefa-champions-league") return [wikipediaSeasonLabel(season)];
-  if (LEAGUES.has(tournamentSlug)) return leagueSeasonLabels(season, european);
+  if (SEASON_TOURNAMENTS.has(tournamentSlug)) return leagueSeasonLabels(season, european, SEASON_OPENERS.has(tournamentSlug));
   const year = yearOf(season);
   if (!european) return [String(year), europeanSeason(year - 1), europeanSeason(year)];
   if (tournamentSlug === "copa-mundial-de-clubes-de-la-fifa-formato-de-7-equipos") return [europeanSeason(year)];
