@@ -367,3 +367,59 @@ describe("extractFinalLineups", () => {
     expect(libertadoresFinalsPages("1978")[0]).toBe("1978 Copa Libertadores finals");
   });
 });
+
+describe("planteles en otros formatos", () => {
+  it("lee {{fb si player}}", () => {
+    const page = `==Players==\n===Squad information===\n{{fb si header}}\n{{fb si player |p=[[Iker Casillas]] |nb=ESP |n=1 |pos=GK}}\n{{fb si player |p=[[Gabriel Heinze]] |nb=ARG |pos=DF}}`;
+    const squad = extractClubSquad(page);
+    expect(squad.from).toBe("plantilla");
+    expect(squad.players.map((p) => [p.name, p.nat])).toEqual([
+      ["Iker Casillas", "ESP"],
+      ["Gabriel Heinze", "ARG"],
+    ]);
+  });
+
+  it("lee listas con viñetas en subsecciones del plantel", () => {
+    const page = `==Squad==\n===Goalkeepers===\n* {{flagicon|GER}} [[Oliver Kahn]]\n===Defenders===\n* {{flagicon|BRA}}{{flagicon|POR}} [[Lúcio]]\n* {{flagicon|IRN}} [[Ali Karimi (footballer, born 1978)|Ali Karimi]]\n==Competitions==\n* [[DFB-Pokal]]`;
+    const squad = extractClubSquad(page);
+    expect(squad.from).toBe("lista del plantel");
+    expect(squad.players.map((p) => p.name)).toEqual(["Oliver Kahn", "Lúcio", "Ali Karimi"]);
+    expect(squad.players[0].nat).toBe("GER");
+  });
+
+  it("lee el plantel en texto con rótulos de posición y corta en el técnico", () => {
+    const page = `==Squad==\n{| class="wikitable"\n|-\n|'''Goalkeeper:''' [[Uli Stein]] (34).<br />\n'''Defenders:''' [[Ditmar Jakobs]] (33 / 4); [[Manfred Kaltz]] (32 / 9).<br />\n'''Forwards:''' [[Horst Hrubesch]] ([[Captain (association football)|captain]]; 32 / 27).\n\n'''Manager:''' [[Ernst Happel]] {{flagicon|Austria}}.\n\n'''On the roster but did not appear in a Bundesliga match:''' [[Heinz-Josef Koitka]].\n|}`;
+    expect(extractClubSquad(page).players.map((p) => p.name)).toEqual([
+      "Uli Stein",
+      "Ditmar Jakobs",
+      "Manfred Kaltz",
+      "Horst Hrubesch",
+      "Heinz-Josef Koitka",
+    ]);
+  });
+
+  it("prefiere la lista si la tabla de diseño trae menos", () => {
+    const page = `== Plantel ==\n{| class="toccolours"\n|-\n|valign="top"|\n'''Guardametas'''\n*{{bandera|ARG}} '''''[[Germán Burgos]]'''''\n*{{bandera|ARG}} [[Roberto Bonano]]\n\n'''Entrenador'''\n* {{bandera|ARG}} [[Ramón Díaz (futbolista argentino)|Ramón Díaz]]\n\n'''Delanteros'''\n*{{bandera|URU}} '''''[[Enzo Francescoli]]''''' {{cap}}\n|}`;
+    expect(extractClubSquad(page).players.map((p) => p.name)).toEqual(["Germán Burgos", "Roberto Bonano", "Enzo Francescoli"]);
+  });
+
+  it("filas en una línea que empiezan con || y encabezado escrito con |", () => {
+    const inline = `==Player details==\n{| class="wikitable"\n|-\n! No. !! Nat. !! Player !! Pos.\n|-\n||1||{{flagicon|NED}}||[[Kenneth Vermeer]]||GK\n|-\n||7||{{flagicon|NED}}||[[Dirk Kuyt]]||FW\n|}`;
+    expect(extractClubSquad(inline).players.map((p) => p.name)).toEqual(["Kenneth Vermeer", "Dirk Kuyt"]);
+    const plain = `==Squad and statistics==\n{| class="wikitable"\n|-\n| No. || Player || Nat.\n|-\n|'''1'''||[[Manuel Neuer]]||[[File:Flag of Germany.svg|20px|German]]\n|}`;
+    expect(extractClubSquad(plain).players.map((p) => p.name)).toEqual(["Manuel Neuer"]);
+  });
+
+  it("no toma el cuerpo técnico de una subsección de Players", () => {
+    const page = `==Players==\n===First-team squad===\n* [[Uno Jugador]]\n===Coaching staff===\n{| class="wikitable"\n! Name !! Role\n|-\n| [[Un Técnico]] || Manager\n|}`;
+    expect(extractClubSquad(page).players.map((p) => p.name)).toEqual(["Uno Jugador"]);
+  });
+
+  it("si el plantel trae menos de 11 y las estadísticas más, usa las estadísticas", () => {
+    const rows = Array.from({ length: 12 }, (_, i) => `|-\n| MF || [[Jugador ${i}]]`).join("\n");
+    const page = `==Squad==\n{| class="wikitable"\n! Pos !! Name\n|-\n| MF || [[Solo Uno]]\n|}\n==Statistics==\n{| class="wikitable"\n! Pos !! Name\n${rows}\n|}`;
+    const squad = extractClubSquad(page);
+    expect(squad.from).toBe("tabla de estadísticas");
+    expect(squad.players).toHaveLength(12);
+  });
+});
