@@ -103,8 +103,9 @@ export function findTemplates(text: string): Array<Template & { start: number }>
 export function stripNoise(wikitext: string): string {
   return wikitext
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<ref[^>/]*\/>/gi, "")
-    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, "");
+    // <ref name="25/26Third"/> también es autocerrada: si no, la siguiente se "come" todo hasta un </ref>.
+    .replace(/<ref\b[^>]*?\/>/gi, "")
+    .replace(/<ref\b[^>]*>[\s\S]*?<\/ref>/gi, "");
 }
 
 /** "[[A|B]] y {{x}} <small>c</small>" -> "B y c" */
