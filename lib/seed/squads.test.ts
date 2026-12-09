@@ -14,6 +14,7 @@ import {
   parseBirthDate,
   parseNameField,
   sections,
+  stripNoise,
   wikipediaSeasonLabel,
 } from "./squads";
 
@@ -452,5 +453,12 @@ describe("isSeasonOf / plausibleSource", () => {
     expect(plausibleSource("https://en.wikipedia.org/wiki/1944%E2%80%9345_FC_Barcelona_season", "1944-45")).toBe(true);
     expect(plausibleSource("https://en.wikipedia.org/wiki/Copa_Am%C3%A9rica_Centenario_squads", "2016")).toBe(true);
     expect(plausibleSource("Fjelstul World Cup Database", "1930")).toBe(true);
+  });
+});
+
+describe("stripNoise", () => {
+  it("saca las referencias autocerradas con / en el nombre sin comerse el resto", () => {
+    const text = 'a<ref name="25/26Third"/> b {{fb si player |p=[[Joan Garcia]]}} c<ref>x</ref> d<references />';
+    expect(stripNoise(text)).toBe("a b {{fb si player |p=[[Joan Garcia]]}} c d<references />");
   });
 });
